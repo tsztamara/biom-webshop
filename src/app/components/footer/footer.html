@@ -1,0 +1,113 @@
+<footer class="footer">
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <img src="/logo_feher.png" alt="BIOM.HU logó" class="footer-logo" />
+      <!-- <p>Prémium minőségű lisztek saját termesztésű búzából.</p> -->
+    </div>
+
+    <div class="footer-contact">
+      <h3>Kapcsolat</h3>
+      <p>Telefon: +36 20 514 3371</p>
+      <p>
+        Email:
+        <a href="mailto:biom@biomliszt.hu">biom@biomliszt.hu</a>
+      </p>
+      <p>Telephely: 7754 Bóly, Ipari Park III utca 11.</p>
+
+      <div class="social-links">
+        <a
+          href="https://www.facebook.com/profile.php?id=100078083019473"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Facebook"
+        >
+          <i class="bi bi-facebook"></i>
+        </a>
+
+        <a
+          href="https://www.instagram.com/biom.koves.bio.malom/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Instagram"
+        >
+          <i class="bi bi-instagram"></i>
+        </a>
+      </div>
+    </div>
+
+    <div class="footer-info">
+      <h3>Információk</h3>
+
+      <a routerLink="/aszf">ÁSZF</a>
+      <a routerLink="/adatkezeles">Adatkezelési tájékoztató</a>
+      <a routerLink="/cookies">Süti tájékoztató</a>
+      <a routerLink="/impresszum">Impresszum</a>
+      <a routerLink="/szallitasi-modok">Szállítási módok</a>
+      <a routerLink="/fizetesi-modok">Fizetési módok</a>
+    </div>
+
+    <div class="footer-newsletter">
+      <h3>Hírlevél</h3>
+      <p>Értesülj elsőként az újdonságokról, receptekről és szezonális ajánlatokról.</p>
+
+      <form [formGroup]="newsletterForm" (ngSubmit)="subscribeToNewsletter()" novalidate>
+        <label for="newsletter-email">E-mail-cím</label>
+        <div class="newsletter-row">
+          <input
+            id="newsletter-email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="email@pelda.hu"
+          />
+          <button type="submit" [disabled]="isNewsletterLoading()">
+            {{ isNewsletterLoading() ? 'Küldés...' : 'Feliratkozom' }}
+          </button>
+        </div>
+
+        @if (newsletterForm.controls.email.touched && newsletterForm.controls.email.invalid) {
+          <small class="newsletter-error">Adj meg egy érvényes e-mail-címet.</small>
+        }
+
+        <label class="newsletter-consent">
+          <input type="checkbox" formControlName="consentAccepted" />
+          <span>
+            Hozzájárulok, hogy a BIOM hírlevelet küldjön nekem. A feliratkozás bármikor
+            visszavonható.
+          </span>
+        </label>
+
+        @if (
+          newsletterForm.controls.consentAccepted.touched &&
+          newsletterForm.controls.consentAccepted.invalid
+        ) {
+          <small class="newsletter-error">A feliratkozáshoz szükséges a hozzájárulás.</small>
+        }
+
+        @if (newsletterSuccess()) {
+          <p class="newsletter-status success" role="status">{{ newsletterSuccess() }}</p>
+        }
+        @if (newsletterError()) {
+          <p class="newsletter-status error" role="alert">{{ newsletterError() }}</p>
+        }
+      </form>
+    </div>
+  </div>
+
+  <div class="footer-payment-logos">
+    <a
+      href="https://simplepartner.hu/PaymentService/Fizetesi_tajekoztato.pdf"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="SimplePay fizetési tájékoztató megnyitása"
+    >
+      <img
+        src="/simplepay_bankcard_logos_left-hu.png"
+        alt="SimplePay bankkártyás fizetési opciók"
+        loading="lazy"
+      />
+    </a>
+  </div>
+
+  <div class="footer-bottom">© 2026 BIOM – Minden jog fenntartva.</div>
+</footer>

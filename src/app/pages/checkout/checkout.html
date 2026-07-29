@@ -1,0 +1,652 @@
+<section class="checkout-page">
+  <h1>Pénztár</h1>
+  <ol class="checkout-steps" aria-label="Rendelési folyamat">
+    <li class="complete"><span>1</span>Kosár</li>
+    <li class="active"><span>2</span>Adatok és fizetés</li>
+    <li><span>3</span>Visszaigazolás</li>
+  </ol>
+  <div class="checkout-layout">
+    <form id="checkout-form" [formGroup]="checkoutForm" (ngSubmit)="submit()">
+      @if (auth.isLoggedIn()) {
+        <div class="profile-notice">
+          <i class="bi bi-check-circle"></i>
+          Betöltöttük a fiókodban elmentett adatokat.
+        </div>
+      } @else {
+        <a class="profile-prompt" routerLink="/fiokom" [queryParams]="{ returnUrl: '/penztar' }">
+          Jelentkezz be, és legközelebb előre kitöltjük az adataidat →
+        </a>
+      }
+      @if (!auth.isLoggedIn()) {
+        <h3>Vásárlás regisztráció nélkül</h3>
+      }
+      <h2 class="invoice">Számlázási cím</h2>
+      <div class="form-grid">
+        <div class="field full-width">
+          <label for="customer-name">Név</label>
+          <input
+            id="customer-name"
+            type="text"
+            formControlName="customerName"
+            autocomplete="name"
+          />
+          @if (
+            checkoutForm.controls.customerName.touched && checkoutForm.controls.customerName.invalid
+          ) {
+            <small class="field-error">Add meg a neved.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="customer-email">E-mail</label>
+          <input
+            id="customer-email"
+            type="email"
+            formControlName="customerEmail"
+            autocomplete="email"
+          />
+          @if (
+            checkoutForm.controls.customerEmail.touched &&
+            checkoutForm.controls.customerEmail.invalid
+          ) {
+            <small class="field-error">Adj meg egy érvényes e-mail-címet.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="phone-number">Telefonszám</label>
+          <input
+            id="phone-number"
+            type="tel"
+            formControlName="phoneNumber"
+            autocomplete="tel"
+            inputmode="tel"
+          />
+          @if (
+            checkoutForm.controls.phoneNumber.touched && checkoutForm.controls.phoneNumber.invalid
+          ) {
+            <small class="field-error">Adj meg egy érvényes telefonszámot.</small>
+          }
+        </div>
+
+        <div class="field full-width">
+          <label for="tax-number">
+            Cég esetén adószám <span class="optional">(nem kötelező)</span>
+          </label>
+          <input
+            id="tax-number"
+            type="text"
+            formControlName="taxNumber"
+            autocomplete="off"
+            inputmode="numeric"
+            placeholder="pl. 12345678-1-02"
+          />
+          @if (checkoutForm.controls.taxNumber.touched && checkoutForm.controls.taxNumber.invalid) {
+            <small class="field-error">Adj meg egy érvényes adószámot.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="zip-code">Irányítószám</label>
+          <input
+            id="zip-code"
+            type="text"
+            formControlName="zipCode"
+            autocomplete="postal-code"
+            inputmode="numeric"
+          />
+          @if (checkoutForm.controls.zipCode.touched && checkoutForm.controls.zipCode.invalid) {
+            <small class="field-error">Az irányítószám megadása kötelező.</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="city">Város</label>
+          <input id="city" type="text" formControlName="city" autocomplete="address-level2" />
+          @if (checkoutForm.controls.city.touched && checkoutForm.controls.city.invalid) {
+            <small class="field-error">A város megadása kötelező.</small>
+          }
+        </div>
+
+        <div class="field full-width">
+          <label for="address">Cím</label>
+          <input id="address" type="text" formControlName="address" autocomplete="street-address" />
+          @if (checkoutForm.controls.address.touched && checkoutForm.controls.address.invalid) {
+            <small class="field-error">A cím megadása kötelező.</small>
+          }
+        </div>
+        <div class="field full-width">
+          <label for="note">Megjegyzés <span class="optional">(nem kötelező)</span></label>
+          <textarea id="note" formControlName="note" rows="3"></textarea>
+        </div>
+      </div>
+
+      <div class="selection-section">
+        <h2>Szállítás</h2>
+
+        <label class="choice-card" [class.selected]="selectedShippingMethod() === 'pickup'">
+          <input
+            type="radio"
+            value="pickup"
+            formControlName="shippingMethod"
+            (change)="setShippingMethod('pickup')"
+          />
+          <span><strong>Személyes átvétel</strong><small>Egyeztetett időpontban</small></span>
+          <b>{{ shippingMethodCostLabel('pickup') }}</b>
+        </label>
+
+        <label class="choice-card" [class.selected]="selectedShippingMethod() === 'parcel-locker'">
+          <input
+            type="radio"
+            value="parcel-locker"
+            formControlName="shippingMethod"
+            (change)="setShippingMethod('parcel-locker')"
+          />
+          <span><strong>MPL automata / csomagpont</strong><small>Maximum 20 kg/csomag</small></span>
+          <b>{{ shippingMethodCostLabel('parcel-locker') }}</b>
+        </label>
+
+        <label class="choice-card" [class.selected]="selectedShippingMethod() === 'post-office'">
+          <input
+            type="radio"
+            value="post-office"
+            formControlName="shippingMethod"
+            (change)="setShippingMethod('post-office')"
+          />
+          <span><strong>Postán maradó</strong><small>Maximum 25 kg/csomag</small></span>
+          <b>{{ shippingMethodCostLabel('post-office') }}</b>
+        </label>
+
+        @if (packageLimitWarning()) {
+          <div class="shipping-warning" role="status">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <span>{{ packageLimitWarning() }}</span>
+          </div>
+        }
+
+        @if (selectedShippingMethod() === 'parcel-locker' || selectedShippingMethod() === 'post-office') {
+          <div class="address-section">
+            <h2>
+              {{
+                selectedShippingMethod() === 'post-office'
+                  ? 'Postán maradó küldemény keresése'
+                  : 'MPL átvételi pont keresése'
+              }}
+            </h2>
+
+            @if (selectedShippingMethod() === 'parcel-locker') {
+              <div class="mpl-type-filter" aria-label="Átvételi pont típusa">
+                <button
+                  type="button"
+                  [class.active]="mplPointType() === 'all'"
+                  (click)="setMplPointType('all')"
+                >
+                  Mind
+                </button>
+                <button
+                  type="button"
+                  [class.active]="mplPointType() === 'locker'"
+                  (click)="setMplPointType('locker')"
+                >
+                  Csomagautomata
+                </button>
+                <button
+                  type="button"
+                  [class.active]="mplPointType() === 'point'"
+                  (click)="setMplPointType('point')"
+                >
+                  Csomagpont
+                </button>
+              </div>
+            }
+
+            <div class="mpl-search-row">
+              <div class="field">
+                <label for="locker-search">Irányítószám, város vagy cím</label>
+                <input
+                  id="locker-search"
+                  type="search"
+                  formControlName="parcelLockerSearch"
+                  [placeholder]="
+                    selectedShippingMethod() === 'post-office' ? 'pl. 7754 vagy Bóly' : 'pl. 7621 vagy Pécs'
+                  "
+                  (keydown.enter)="$event.preventDefault(); searchMplPoints()"
+                />
+              </div>
+              <button
+                type="button"
+                class="mpl-search-button"
+                [disabled]="isSearchingMplPoints()"
+                (click)="searchMplPoints()"
+              >
+                <i class="bi bi-search" aria-hidden="true"></i>
+                {{ isSearchingMplPoints() ? 'Keresés...' : 'Keresés' }}
+              </button>
+            </div>
+
+            @if (mplSearchError()) {
+              <p class="mpl-search-message error" role="alert">{{ mplSearchError() }}</p>
+            }
+
+            @if (mplPoints().length > 0) {
+              <div class="mpl-results" aria-label="MPL átvételi pontok">
+                @for (point of mplPoints(); track point.id) {
+                  <button
+                    type="button"
+                    class="mpl-result"
+                    [class.selected]="selectedMplPoint()?.id === point.id"
+                    (click)="selectMplPoint(point)"
+                    [attr.aria-label]="
+                      point.name + ', ' + point.zipCode + ' ' + point.city + ', ' + point.address
+                    "
+                  >
+                    <span class="mpl-result-check" aria-hidden="true">
+                      @if (selectedMplPoint()?.id === point.id) {
+                        <i class="bi bi-check-circle-fill mpl-selected-icon"></i>
+                      }
+                    </span>
+                    <span class="mpl-result-icon"
+                      ><i
+                        class="bi"
+                        [class.bi-box-seam]="point.type === 'CS'"
+                        [class.bi-geo-alt]="point.type !== 'CS'"
+                      ></i
+                    ></span>
+                    <span class="mpl-result-content">
+                      <strong>{{ point.name }}</strong>
+                      <small>{{ point.zipCode }} {{ point.city }}, {{ point.address }}</small>
+                    </span>
+                    <span class="mpl-result-type">{{ point.typeLabel }}</span>
+                  </button>
+                }
+              </div>
+            } @else if (hasSearchedMplPoints() && !isSearchingMplPoints() && !mplSearchError()) {
+              <p class="mpl-search-message">
+                Nincs találat. Próbálj másik irányítószámot vagy településnevet.
+              </p>
+            }
+
+            @if (selectedMplPoint(); as point) {
+              <div class="selected-mpl-point">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+                <div>
+                  <small>
+                    {{
+                      selectedShippingMethod() === 'post-office'
+                        ? 'Kiválasztott posta'
+                        : 'Kiválasztott átvételi pont'
+                    }}
+                  </small><strong>{{ point.name }}</strong
+                  ><span>{{ point.zipCode }} {{ point.city }}, {{ point.address }}</span>
+                </div>
+              </div>
+            }
+
+            <input type="hidden" formControlName="selectedParcelLocker" />
+            @if (
+              checkoutForm.controls.selectedParcelLocker.touched &&
+              checkoutForm.controls.selectedParcelLocker.invalid
+            ) {
+              <small class="field-error">
+                {{
+                  selectedShippingMethod() === 'post-office'
+                    ? 'Válassz postát a találatok közül.'
+                    : 'Válassz átvételi pontot a találatok közül.'
+                }}
+              </small>
+            }
+          </div>
+        }
+
+        <label class="choice-card" [class.selected]="selectedShippingMethod() === 'home-delivery'">
+          <input
+            type="radio"
+            value="home-delivery"
+            formControlName="shippingMethod"
+            (change)="setShippingMethod('home-delivery')"
+          />
+          <span><strong>Házhozszállítás</strong><small>Kézbesítés a megadott címre</small></span>
+          <b>{{ shippingMethodCostLabel('home-delivery') }}</b>
+        </label>
+      </div>
+
+      @if (selectedShippingMethod() === 'home-delivery') {
+        <div class="address-section">
+          <h2>Szállítási cím</h2>
+
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              formControlName="billingSameAsShipping"
+              (change)="updateConditionalValidators()"
+            />
+            A szállítási cím megegyezik a számlázási címmel
+          </label>
+
+          @if (!checkoutForm.controls.billingSameAsShipping.value) {
+            <div class="form-grid">
+              <div class="field">
+                <label for="shipping-zip">Irányítószám</label>
+                <input
+                  id="shipping-zip"
+                  type="text"
+                  formControlName="shippingZipCode"
+                  autocomplete="shipping postal-code"
+                  inputmode="numeric"
+                />
+                @if (
+                  checkoutForm.controls.shippingZipCode.touched &&
+                  checkoutForm.controls.shippingZipCode.invalid
+                ) {
+                  <small class="field-error">Kötelező mező.</small>
+                }
+              </div>
+
+              <div class="field">
+                <label for="shipping-city">Város</label>
+                <input
+                  id="shipping-city"
+                  type="text"
+                  formControlName="shippingCity"
+                  autocomplete="shipping address-level2"
+                />
+                @if (
+                  checkoutForm.controls.shippingCity.touched &&
+                  checkoutForm.controls.shippingCity.invalid
+                ) {
+                  <small class="field-error">Kötelező mező.</small>
+                }
+              </div>
+
+              <div class="field full-width">
+                <label for="shipping-address">Cím</label>
+                <input
+                  id="shipping-address"
+                  type="text"
+                  formControlName="shippingAddress"
+                  autocomplete="shipping street-address"
+                />
+                @if (
+                  checkoutForm.controls.shippingAddress.touched &&
+                  checkoutForm.controls.shippingAddress.invalid
+                ) {
+                  <small class="field-error">Kötelező mező.</small>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="selection-section">
+        <h2>Fizetés</h2>
+
+        <label
+          class="choice-card compact"
+          [class.selected]="checkoutForm.controls.paymentMethod.value === 'cod'"
+        >
+          <input
+            type="radio"
+            value="cod"
+            formControlName="paymentMethod"
+            (change)="setPaymentMethod('cod')"
+          />
+          <span>
+            <strong>Utánvét</strong>
+            <small>{{ codPaymentFeeLabel() }}</small>
+          </span>
+        </label>
+
+        <label
+          class="choice-card compact"
+          [class.selected]="checkoutForm.controls.paymentMethod.value === 'bank-transfer'"
+        >
+          <input
+            type="radio"
+            value="bank-transfer"
+            formControlName="paymentMethod"
+            (change)="setPaymentMethod('bank-transfer')"
+          />
+          <span
+            ><strong>Előre utalás</strong><small>Az utalási adatokat e-mailben küldjük</small></span
+          >
+        </label>
+
+        <label
+          class="choice-card compact"
+          [class.selected]="checkoutForm.controls.paymentMethod.value === 'card'"
+          [class.disabled-payment]="!isSimplePayEnabled()"
+        >
+          <input
+            type="radio"
+            value="card"
+            formControlName="paymentMethod"
+            [disabled]="!isSimplePayEnabled()"
+            (change)="setPaymentMethod('card')"
+          />
+          <span>
+            <strong>Bankkártyás fizetés SimplePay-jel</strong>
+            <small>
+              {{
+                isSimplePayEnabled()
+                  ? 'Átirányítunk a SimplePay biztonságos fizetési oldalára.'
+                  : 'A bankkártyás fizetés hamarosan elérhető lesz.'
+              }}
+            </small>
+          </span>
+        </label>
+        <p class="simplepay-review-note">
+          A bankkártyás fizetés OTP SimplePay integráción keresztül történik.
+        </p>
+      </div>
+
+      <div class="checkout-consents">
+        <label class="consent-row">
+          <input type="checkbox" formControlName="acceptTerms" />
+          <span>
+            Elolvastam és elfogadom az
+            <a routerLink="/aszf" target="_blank">Általános Szerződési Feltételeket</a>.
+          </span>
+        </label>
+        @if (
+          checkoutForm.controls.acceptTerms.touched && checkoutForm.controls.acceptTerms.invalid
+        ) {
+          <small class="field-error">Az ÁSZF elfogadása kötelező a rendelés leadásához.</small>
+        }
+
+        <label class="consent-row">
+          <input type="checkbox" formControlName="acceptPrivacy" />
+          <span>
+            Elolvastam és elfogadom az
+            <a routerLink="/adatkezeles" target="_blank">adatkezelési tájékoztatót</a>.
+          </span>
+        </label>
+        @if (
+          checkoutForm.controls.acceptPrivacy.touched && checkoutForm.controls.acceptPrivacy.invalid
+        ) {
+          <small class="field-error">Az adatkezelési tájékoztató elfogadása kötelező.</small>
+        }
+
+        @if (selectedPaymentMethod() === 'card') {
+          <label class="consent-row simplepay-data-transfer-consent">
+            <input type="checkbox" formControlName="acceptSimplePayDataTransfer" />
+            <span>
+              Tudomásul veszem, hogy a(z) Schmidt Norbert (7754 Bóly, Ybl Miklós
+              utca 9.) adatkezelő által a(z) https://biomliszt.hu felhasználói
+              adatbázisában tárolt alábbi személyes adataim átadásra kerülnek a
+              SimplePay Zrt., mint adatfeldolgozó részére. Az adatkezelő által
+              továbbított adatok köre az alábbi: e-mail cím.
+              Az adatfeldolgozó által végzett adatfeldolgozási tevékenység jellege és
+              célja a SimplePay Adatkezelési tájékoztatóban, az alábbi linken tekinthető
+              meg:
+              <a href="https://simplepay.hu/adatkezelesi-tajekoztatok/" target="_blank" rel="noopener">
+                https://simplepay.hu/adatkezelesi-tajekoztatok/
+              </a>
+            </span>
+          </label>
+          @if (
+            checkoutForm.controls.acceptSimplePayDataTransfer.touched &&
+            checkoutForm.controls.acceptSimplePayDataTransfer.invalid
+          ) {
+            <small class="field-error">
+              A SimplePay adattovábbítási nyilatkozat elfogadása kötelező a bankkártyás
+              fizetéshez.
+            </small>
+          }
+        }
+
+        <!-- <label class="consent-row">
+          <input type="checkbox" formControlName="acceptShippingPayment" />
+          <span>
+            Elfogadom a
+            <a routerLink="/szallitas-fizetes" target="_blank">szállítási és fizetési feltételeket</a>.
+          </span>
+        </label>
+        @if (
+          checkoutForm.controls.acceptShippingPayment.touched &&
+          checkoutForm.controls.acceptShippingPayment.invalid
+        ) {
+          <small class="field-error">A szállítási és fizetési feltételek elfogadása kötelező.</small>
+        } -->
+
+        <label class="consent-row optional-consent">
+          <input type="checkbox" formControlName="subscribeNewsletter" />
+          <span>
+            Szeretnék feliratkozni a BIOM hírlevelére, hogy értesüljek az újdonságokról és
+            ajánlatokról.
+          </span>
+        </label>
+      </div>
+
+      <button
+        type="submit"
+        class="submit-button desktop-submit-button"
+        [disabled]="isSubmitting() || checkoutForm.invalid"
+      >
+        {{ isSubmitting() ? 'Rendelés küldése...' : 'Rendelés leadása' }}
+      </button>
+      @if (submitError()) {
+        <div class="checkout-error desktop-checkout-error" role="alert">
+          {{ submitError() }}
+        </div>
+      }
+    </form>
+
+    <aside class="order-summary">
+      <h2>Rendelés összesítő</h2>
+
+      @for (item of cartItems(); track item.variantId) {
+        <div class="summary-item">
+          <div>
+            <strong>
+              <a [routerLink]="['/termekek', item.productId]">{{ item.productName }}</a>
+            </strong>
+            <div>{{ item.weightKg }} kg × {{ item.quantity }}</div>
+          </div>
+
+          <div class="summary-price">
+            <strong>{{ item.price * item.quantity }} Ft</strong>
+            <small>
+              Nettó {{ netFromGross(item.price * item.quantity) }} Ft · ÁFA (27%)
+              {{ vatFromGross(item.price * item.quantity) }} Ft
+            </small>
+          </div>
+        </div>
+      }
+
+      <hr />
+
+      <div class="summary-row">
+        <span>Termékek</span>
+        <span class="summary-price">
+          <strong>{{ total() }} Ft</strong>
+          <small
+            >Nettó {{ netFromGross(total()) }} Ft · ÁFA (27%) {{ vatFromGross(total()) }} Ft</small
+          >
+        </span>
+      </div>
+
+      @if (couponDiscount() > 0) {
+        <div class="summary-row discount-row">
+          <span>Kuponkedvezmény</span>
+          <span>-{{ couponDiscount() }} Ft</span>
+        </div>
+      }
+
+      <div class="summary-row">
+        <span>Szállítás</span>
+        <span>{{ shippingCost() }} Ft</span>
+      </div>
+
+      @if (packageLimitWarning()) {
+        <div class="summary-note">
+          {{ packageLimitWarning() }}
+        </div>
+      }
+
+      @if (paymentFee() > 0) {
+        <div class="summary-row">
+          <span>Utánvét kezelési díj</span>
+          <span>{{ paymentFee() }} Ft</span>
+        </div>
+      }
+
+      <div class="summary-total">
+        <span>Végösszeg</span>
+        <span class="summary-price">
+          <strong>{{ grandTotal() }} Ft</strong>
+          <small>
+            Nettó {{ netFromGross(grandTotal()) }} Ft · ÁFA (27%)
+            {{ vatFromGross(grandTotal()) }} Ft
+          </small>
+        </span>
+      </div>
+
+      <div class="coupon-box">
+        <label for="coupon-code">Kuponkód</label>
+        <div class="coupon-input">
+          <input
+            id="coupon-code"
+            type="text"
+            [formControl]="checkoutForm.controls.couponCode"
+            placeholder="Add meg a kuponkódot"
+            autocomplete="off"
+          />
+          @if (appliedCoupon()) {
+            <button type="button" class="coupon-remove-button" (click)="removeCoupon()">
+              Törlés
+            </button>
+          } @else {
+            <button type="button" [disabled]="isApplyingCoupon()" (click)="applyCoupon()">
+              {{ isApplyingCoupon() ? 'Ellenőrzés...' : 'Beváltás' }}
+            </button>
+          }
+        </div>
+
+        @if (couponMessage()) {
+          <p class="coupon-message success">{{ couponMessage() }}</p>
+        }
+
+        @if (couponError()) {
+          <p class="coupon-message error">{{ couponError() }}</p>
+        }
+      </div>
+    </aside>
+
+    <div class="mobile-submit-area">
+      @if (submitError()) {
+        <div class="checkout-error" role="alert">
+          {{ submitError() }}
+        </div>
+      }
+      <button
+        type="submit"
+        form="checkout-form"
+        class="submit-button"
+        [disabled]="isSubmitting() || checkoutForm.invalid"
+      >
+        {{ isSubmitting() ? 'Rendelés küldése...' : 'Rendelés leadása' }}
+      </button>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,20 @@
+<section class="account-section-page">
+  <span class="eyebrow">FIÓKOM</span>
+  <h1>{{ title }}</h1>
+
+  @if (auth.isLoggedIn()) {
+    <div class="empty-state">
+      <i class="bi {{ icon }}" aria-hidden="true"></i>
+      <h2>Itt még nincs semmi.</h2>
+      <p>{{ description }}</p>
+      <a routerLink="/termekek">Termékek böngészése</a>
+    </div>
+  } @else {
+    <div class="empty-state">
+      <i class="bi bi-person-lock" aria-hidden="true"></i>
+      <h2>Jelentkezz be a folytatáshoz</h2>
+      <p>Ez az oldal a személyes fiókod része.</p>
+      <a routerLink="/fiokom" [queryParams]="{ returnUrl: returnUrl }">Belépés</a>
+    </div>
+  }
+</section>

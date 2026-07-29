@@ -1,0 +1,430 @@
+<!-- @if (showOpeningModal()) {
+  <div class="opening-modal-backdrop" role="presentation" (click)="closeOpeningModal()">
+    <section
+      class="opening-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="opening-modal-title"
+      (click)="$event.stopPropagation()"
+    >
+      <button
+        type="button"
+        class="opening-modal-close"
+        aria-label="Felugró ablak bezárása"
+        (click)="closeOpeningModal()"
+      >
+        ×
+      </button>
+
+      <span class="opening-modal-eyebrow">Webshop</span>
+      <h2 id="opening-modal-title">Nyitási akció</h2>
+
+      <p>
+        Vasárnap éjfélig leadott rendelés esetén használjátok a
+        <strong class="opening-coupon">BIOM2026</strong>
+        kuponkódot a <strong>10%-os kedvezményért!</strong>
+      </p>
+
+      <p class="opening-modal-note">
+        A kódot a pénztárnál a Kuponkód mezőben kell érvényesíteni, és a rendszer automatikusan
+        levonja a termékek árából.
+      </p>
+
+      <div class="opening-modal-actions">
+        <a routerLink="/termekek" class="opening-modal-button" (click)="closeOpeningModal()">
+          Termékek megtekintése
+        </a>
+        <button type="button" class="opening-modal-secondary" (click)="closeOpeningModal()">
+          Bezárom
+        </button>
+      </div>
+    </section>
+  </div>
+} -->
+
+<section class="hero">
+  <div class="hero-slideshow" aria-hidden="true">
+    <span></span>
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+  <div class="hero-overlay">
+    <div class="hero-content">
+      <span class="hero-eyebrow"> Saját termesztésű búzából </span>
+
+      <h1>Tradicionális köves malomban őrölve.</h1>
+
+      <p>Prémium minőségű lisztek, generációkon átívelő szakértelemmel.</p>
+
+      <div class="hero-actions">
+        <a routerLink="/termekek" class="cta-button"> Termékeink megtekintése </a>
+
+        <!-- <button type="button" class="secondary-button" (click)="scrollToSection('rolunk')">
+          Ismerjen meg minket
+        </button> -->
+      </div>
+
+      <!-- <div class="hero-features">
+        <div class="feature">🌾 Saját termesztés</div>
+
+        <div class="feature">⚙️ Hagyományos őrlés</div>
+
+        <div class="feature">🚚 Országos szállítás</div>
+      </div> -->
+    </div>
+    <div class="hero-logo">
+      <img src="/logo_feher.png" alt="BIOM logó" fetchpriority="high" decoding="async" />
+    </div>
+  </div>
+</section>
+
+<section id="rolunk" class="content-section">
+  <div class="section-image">
+    <img src="/about.jpg" alt="A BIOM családi gazdaság" loading="lazy" decoding="async" />
+  </div>
+
+  <div class="section-text">
+    <span class="eyebrow">Rólunk</span>
+    <h2>
+      <button
+        type="button"
+        [attr.aria-expanded]="openInfoSection() === 'about'"
+        aria-controls="about-description"
+        (click)="toggleInfoSection('about')"
+      >
+        <span>Hagyomány, szakértelem és kézműves szemlélet</span>
+        <i
+          class="bi bi-chevron-down"
+          [class.open]="openInfoSection() === 'about'"
+          aria-hidden="true"
+        ></i>
+      </button>
+    </h2>
+    @if (openInfoSection() === 'about') {
+      <div id="about-description" class="section-description">
+        <p>
+          Családunk élete elválaszthatatlanul összefonódott a Dél-Dunántúllal, Baranya vármegyével
+          és Bóly városával. A környezetünk és a természet iránt érzett tiszteletünk, valamint a
+          földművelés iránti elkötelezettségünk alapjaiban határozta meg életünket. Immáron két
+          évtizede műveljük Bóly környékének földjeit. Területünk egy részét az ősi rend szerinti
+          ökológiai gazdálkodással, másik részét a hagyományos konvencionális módon gondozzuk, de
+          szívbéli vágyunk, hogy idővel minden területünket a természet tisztaságát megőrző,
+          ökológiai elvek szerint művelhessük. Meggyőződésünk, hogy a megvigyázott, kiváló adottságú
+          és jó termőképességű talaj képes csak a legtisztább, legértékesebb bio alapanyagot adni.
+        </p>
+        <figure class="section-description-image">
+          <img
+            src="/testverek.jpg"
+            alt="A BIOM családi gazdaság mindennapjai"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+        <p>
+          Értékrendünk alapköve, hogy a helyben megtermelt, kiváló minőségű élelmiszer elsősorban
+          itthon, hazánkban leljen gazdára és kerüljön az asztalokra.
+        </p>
+        <p>
+          Hitvallásunk a Gazda és a Molnár ősi szövetsége: miszerint a termőföldtől az asztalig a
+          termesztés és a feldolgozás folyamata egy kézben összpontosul. Ezáltal az élelmiszer
+          teljes útja nyomon követhető marad, mi pedig büszkén szavatolhatjuk a legmagasabb
+          minőséget.
+        </p>
+        <p class="about-signature">Ági, Norbi, Ákos</p>
+      </div>
+    } @else {
+      <div class="section-preview" aria-hidden="true">
+        <p>
+          Családunk élete elválaszthatatlanul összefonódott a Dél-Dunántúllal, Baranya vármegyével
+          és Bóly városával. A környezetünk és a természet iránt érzett tiszteletünk, valamint a
+          földművelés iránti elkötelezettségünk alapjaiban határozta meg életünket.
+        </p>
+      </div>
+    }
+  </div>
+</section>
+
+<section id="alapanyag" class="content-section reverse">
+  <div class="section-image">
+    <img
+      src="/buzaszem.jpg"
+      alt="Búzamező, lisztjeink alapanyaga"
+      loading="lazy"
+      decoding="async"
+    />
+  </div>
+
+  <div class="section-text">
+    <span class="eyebrow">Alapanyag/A minőség szolgálatában</span>
+    <h2>
+      <button
+        type="button"
+        [attr.aria-expanded]="openInfoSection() === 'material'"
+        aria-controls="material-description"
+        (click)="toggleInfoSection('material')"
+      >
+        <span>Saját termesztésű búzából készült lisztek</span>
+        <i
+          class="bi bi-chevron-down"
+          [class.open]="openInfoSection() === 'material'"
+          aria-hidden="true"
+        ></i>
+      </button>
+    </h2>
+    @if (openInfoSection() === 'material') {
+      <div id="material-description" class="section-description">
+        <p>
+          A minőség egyik alapja a kiváló termőföld! A területi adottságok, vagyis a termőhely adja
+          a búza „alapját”. Szerencsések vagyunk hisz földjeink az ország legjobb minőségű
+          területein helyezkednek el.
+        </p>
+        <p>
+          Magyarország mezőgazdasági adottságai európai szinten is kiemelkedőek, hiszen a
+          Kárpát-medence termékeny talajai évszázadok óta biztos alapot nyújtanak a növénytermesztés
+          számára. Különösen igaz ez a dél-baranyai termőföldekre, amelyek Magyarország egyik
+          legértékesebb agrárterületei közé tartoznak. A kiváló talaj minősége közvetlen hatással
+          van a termesztett növények hozamára és beltartalmi értékeire. A dél-baranyai földeken
+          termesztett búza például magas sikértartalommal és jó sütőipari minőséggel rendelkezik,
+          ami részben a talaj tápanyag-ellátottságának és szerkezetének köszönhető.
+        </p>
+        <p>
+          Gazdaságunkban egyre nagyobb szerepet kapnak a bio művelésű területek. Földjeink jelentős
+          része már minősített bio terület, emellett számos parcella jelenleg is átállás alatt áll,
+          így hamarosan ezek is hivatalosan bio minősítést kapnak.
+        </p>
+        <p>
+          Számunkra azonban nemcsak a minősítés számít, hanem a szemlélet is. Konvencionális
+          területeinken is ökológiai megközelítéssel gazdálkodunk, a lehető legkevesebb vegyszer
+          felhasználásával, kiemelt figyelmet fordítva a talajaink, környezetünk és terményeink
+          védelmére.
+        </p>
+        <figure class="section-description-image left">
+          <img
+            src="/buza.jpg"
+            alt="Saját termesztésű búza a BIOM lisztekhez"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+        <p>
+          Hiszünk abban, hogy a fenntartható gazdálkodás a jövő útja, és ez alapja a tiszta, értékes
+          élelmiszerek előállításának.
+        </p>
+        <p>
+          Mindemellett kiemelt figyelmet fordítunk a vetőmag fajta választásra. A fajta az a
+          tényező, amellyel alkalmazkodni tudunk mind az évjárathoz, mind a területhez. A fajták
+          eltérnek termőképességben, minőségi irányban, stressztűrésben és stabilitásban. A
+          megfelelő fajta kiválasztása a megfelelő területre ezért kulcsfontosságú.
+        </p>
+        <p>
+          Összességében az évjárat megmutatja a lehetőségeket és a korlátokat, a terület
+          meghatározza az alapfeltételeket, a fajta pedig eldönti, hogy ebből mit tudunk kihozni.
+        </p>
+        <p>
+          A kiváló vetőmag és a jó területek nem garantálják közvetlen a sikert. Rengeteg munka és
+          tanulás is szükséges, hogy a lehető legjobb minőségű búza kerüljön a kövek közé.
+        </p>
+      </div>
+    } @else {
+      <div class="section-preview" aria-hidden="true">
+        <p>
+          A minőség egyik alapja a kiváló termőföld! A területi adottságok, vagyis a termőhely adja
+          a búza „alapját”. Szerencsések vagyunk hisz földjeink az ország legjobb minőségű
+          területein helyezkednek el.
+        </p>
+      </div>
+    }
+  </div>
+</section>
+
+<section id="malmaink" class="mills-section">
+  <span class="eyebrow">Malmaink</span>
+
+  <div class="mill-gallery">
+    <article class="mill-card">
+      <div class="mill-image">
+        <img src="/ontottkoves.jpg" alt="Öntöttköves malom" loading="lazy" decoding="async" />
+      </div>
+      <div class="mill-content">
+        <h2>
+          <button
+            type="button"
+            [attr.aria-expanded]="openMill() === 'serbian'"
+            aria-controls="serbian-mill-description"
+            (click)="toggleMill('serbian')"
+          >
+            <span>Öntöttköves malom</span>
+            <i
+              class="bi bi-chevron-down"
+              [class.open]="openMill() === 'serbian'"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </h2>
+
+        @if (openMill() === 'serbian') {
+          <div id="serbian-mill-description" class="mill-description">
+            <p>
+              Malmuk alapja egy öntöttköves malom, mellyel a hagyományos technikát élesztjük újra.
+              Az öntöttköves malom alatt egy olyan malmot értünk, ahol a malomkövet egy igen kemény
+              1 méteres átmérőjű öntött kőből alakítottak ki. Az alsó kő rögzített és a felső mozgó,
+              forgó kő közötti rés szabályozható, minek köszönhetően a legoptimálisabb hatást érjük
+              el. A malomkövek őrlő felülete ferdén vésettek (rémiselt), mely a köves őrlés
+              szíve-lelke. A kialakításnak köszönhetően a gabonaszemek nem törnek, hanem a kövek egy
+              kímélőbb vágó hatást fejtenek ki.
+            </p>
+            <p>
+              Gazdaságunk és malmunk alapvető személete, hogy a saját területen, magunk által
+              megtermelt bio gabonát a tisztítást, koptatást követően egy kíméletes őrlessél
+              dolgozzuk fel. A lassú hideg őrléses technológiának köszönhetően a gabona nem hevül
+              fel, ami nagyban hozzájárul, hogy egy gazdagabb, intenzívebb. lisztet kapjunk. Ez azt
+              jelenti, hogy a gabonából a korpa kivételével szinte az egész mag hasznosulni tud,
+              mint például a telítetlen zsírsavakban gazdag csíra.
+            </p>
+          </div>
+        } @else {
+          <div class="mill-preview" aria-hidden="true">
+            <p>
+              Malmuk alapja egy öntöttköves malom, mellyel a hagyományos technikát élesztjük újra.
+            </p>
+          </div>
+        }
+      </div>
+    </article>
+
+    <article class="mill-card">
+      <div class="mill-image">
+        <img
+          src="/astrie.jpg"
+          alt="Astrié francia gránitköves malom"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div class="mill-content">
+        <h2>
+          <button
+            type="button"
+            [attr.aria-expanded]="openMill() === 'astrie'"
+            aria-controls="astrie-mill-description"
+            (click)="toggleMill('astrie')"
+          >
+            <span>Astrié francia gránitköves malom</span>
+            <i
+              class="bi bi-chevron-down"
+              [class.open]="openMill() === 'astrie'"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </h2>
+
+        @if (openMill() === 'astrie') {
+          <div id="astrie-mill-description" class="mill-description">
+            <p>
+              Az Astrié malom nem egyszerű gép – egy több évtizedes francia agrárfilozófia
+              megtestesítője. Az 1950-es években két francia testvér, André és Pierre Astrié
+              álmodták meg ezt a malomtípust, azzal a céllal, hogy a gabonát ne csupán lisztté
+              őröljék, hanem az értékeit is megőrizzék. Egy különleges malomról van szó, amely nem
+              egyszerűen őröl – hanem megőrzi a gabonaszem minden értékét.
+            </p>
+            <p><strong>Miért más az Astrié malom?</strong></p>
+            <ul>
+              <li>
+                Gránit köves, lassú őrlés – nem zúz, hanem vág, így a gabona csírája és a belső
+                tápláló rétegei is épen maradnak.
+              </li>
+              <li>Hőhatás nélkül őröl – a lisztben maradnak az enzimek, vitaminok, olajok.</li>
+              <li>Lassan, alacsony fordulatszámon dolgozik – így nem melegíti fel a gabonát.</li>
+              <li>
+                Kiváló lisztkihozatal (~80–85%) – egy lépésben születik egy természetes, teljes
+                értékű liszt.
+              </li>
+            </ul>
+            <p>
+              Ezzel a malommal talán még érthetőbbe válik a Gazda-molnár szemlélet, minek a
+              végeredménye egy olyan liszt, amelyből életteli, gazdag, karakteres kenyerek születnek
+              – a talajból a tányérig követhető úton. Az Astrié malom nem csak technológia. Egy
+              szemlélet. Egy híd a múlt értékei és a jövő tudatossága között.
+            </p>
+          </div>
+        } @else {
+          <div class="mill-preview" aria-hidden="true">
+            <p>
+              Az Astrié malom nem egyszerű gép – egy több évtizedes francia agrárfilozófia
+              megtestesítője. Az 1950-es években két francia testvér, André és Pierre Astrié
+              álmodták meg ezt a malomtípust, azzal a céllal, hogy a gabonát ne csupán lisztté
+              őröljék, hanem az értékeit is megőrizzék.
+            </p>
+          </div>
+        }
+      </div>
+    </article>
+  </div>
+</section>
+<section id="termekek" class="featured-products">
+  <span class="eyebrow">Webshop</span>
+
+  <h2>Népszerű termékeink</h2>
+
+  <p>Válogass prémium minőségű lisztjeink közül, saját termesztésű búzából.</p>
+
+  <div class="product-grid">
+    @for (product of products(); track product.id) {
+      <app-product-card [product]="product"></app-product-card>
+    }
+  </div>
+
+  <a routerLink="/termekek" class="products-link"> Összes termék megtekintése </a>
+</section>
+
+<section id="kapcsolat" class="contact-section">
+  <div class="contact-intro">
+    <span class="eyebrow">Kapcsolat</span>
+    <h2>Írj nekünk</h2>
+    <p>Kérdésed van termékeinkről vagy rendelésedről? Küldj üzenetet, hamarosan válaszolunk.</p>
+    <a href="mailto:webshop@biomliszt.hu">webshop@biomliszt.hu</a>
+  </div>
+
+  <form class="contact-form" [formGroup]="contactForm" (ngSubmit)="sendContactMessage()">
+    <div class="contact-fields">
+      <label for="contact-name">Név</label>
+      <input id="contact-name" type="text" formControlName="name" autocomplete="name" />
+      @if (contactForm.controls.name.touched && contactForm.controls.name.invalid) {
+        <small>Add meg a neved.</small>
+      }
+
+      <label for="contact-email">E-mail-cím</label>
+      <input id="contact-email" type="email" formControlName="email" autocomplete="email" />
+      @if (contactForm.controls.email.touched && contactForm.controls.email.invalid) {
+        <small>Adj meg érvényes e-mail-címet.</small>
+      }
+
+      <label for="contact-phone">Telefonszám</label>
+      <input id="contact-phone" type="tel" formControlName="phoneNumber" autocomplete="tel" />
+      @if (contactForm.controls.phoneNumber.touched && contactForm.controls.phoneNumber.invalid) {
+        <small>Adj meg egy érvényes telefonszámot.</small>
+      }
+    </div>
+
+    <div class="contact-message">
+      <label for="contact-message">Üzenet</label>
+      <textarea id="contact-message" formControlName="message" rows="8"></textarea>
+      @if (contactForm.controls.message.touched && contactForm.controls.message.invalid) {
+        <small>Írd meg az üzeneted.</small>
+      }
+
+      <button type="submit" [disabled]="isSendingContact()">
+        <i class="bi bi-send" aria-hidden="true"></i>
+        {{ isSendingContact() ? 'Küldés...' : 'Üzenet küldése' }}
+      </button>
+
+      @if (contactSuccess()) {
+        <p class="contact-status success" role="status">{{ contactSuccess() }}</p>
+      }
+      @if (contactError()) {
+        <p class="contact-status error" role="alert">{{ contactError() }}</p>
+      }
+    </div>
+  </form>
+</section>

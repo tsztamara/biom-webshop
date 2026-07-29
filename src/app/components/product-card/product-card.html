@@ -1,0 +1,71 @@
+<article class="product-card">
+  <div class="product-image">
+    <button
+      type="button"
+      class="favorite-button"
+      [class.active]="favorites.isFavorite(product().id)"
+      [attr.aria-label]="favorites.isFavorite(product().id) ? 'Eltávolítás a kedvencek közül' : 'Hozzáadás a kedvencekhez'"
+      (click)="toggleFavorite()"
+    >
+      <i class="bi" [class.bi-heart-fill]="favorites.isFavorite(product().id)" [class.bi-heart]="!favorites.isFavorite(product().id)" aria-hidden="true"></i>
+    </button>
+    @if (isTemporarilyOutOfStock) {
+      <span class="temporary-stock-badge">Átmeneti készlethiány</span>
+    }
+    @if (firstVariant; as variant) {
+      @if (variant.isNew) {
+        <span class="new-badge">Újdonság</span>
+      }
+      @if (variant.isBio) {
+        <img src="/bio.png" alt="BIO minősítés" class="bio-badge" loading="lazy" decoding="async" />
+      }
+      <a [routerLink]="['/termekek', product().id]" class="product-image-link" [attr.aria-label]="product().name + ' termékadatlap'">
+        @if (primaryImageUrl) {
+          <img [src]="primaryImageUrl" [alt]="product().name" class="product-photo" loading="lazy" decoding="async" />
+        } @else {
+          <img src="/products/placeholder.jpg" [alt]="product().name" class="product-photo" loading="lazy" decoding="async" />
+        }
+      </a>
+    } @else {
+      <a [routerLink]="['/termekek', product().id]" class="product-image-link" [attr.aria-label]="product().name + ' termékadatlap'">
+        <img src="/products/placeholder.jpg" [alt]="product().name" class="product-photo" loading="lazy" decoding="async" />
+      </a>
+    }
+  </div>
+
+  <div class="product-content">
+    <h3>
+      <a [routerLink]="['/termekek', product().id]">{{ product().name }}</a>
+    </h3>
+
+    @if (isTemporarilyOutOfStock) {
+      <div class="temporary-stock-message">
+        Átmeneti készlethiány
+      </div>
+    } @else if (firstVariant; as variant) {
+      <div class="product-meta">
+        <div>
+          @if (variant.price > 0) {
+            <strong>{{ variant.price }} Ft</strong>
+            <small>{{ pricePerKg }} Ft / kg</small>
+          } @else {
+            <strong class="coming-soon">Hamarosan</strong>
+          }
+        </div>
+
+        <span class="package-size">{{ variant.weightKg }} kg</span>
+      </div>
+    }
+
+    <div class="product-actions">
+      <a [routerLink]="['/termekek', product().id]" class="details-button">Részletek</a>
+      @if (!isTemporarilyOutOfStock && firstVariant && firstVariant.price > 0) {
+        <app-quantity-selector class="compact" [(quantity)]="quantity"></app-quantity-selector>
+        <button type="button" class="quick-add-button" (click)="addToCart()">
+          <i class="bi bi-bag-plus" aria-hidden="true"></i>
+          Kosárba
+        </button>
+      }
+    </div>
+  </div>
+</article>

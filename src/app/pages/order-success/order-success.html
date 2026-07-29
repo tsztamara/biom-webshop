@@ -1,0 +1,54 @@
+<section class="success-page">
+  <div class="success-card" [class.interrupted]="paymentInterrupted() || paymentFailed()">
+    <div class="success-icon">{{ paymentInterrupted() || paymentFailed() ? '!' : '✓' }}</div>
+
+    <h1>
+      {{
+        paymentInterrupted()
+          ? 'Megszakított fizetés!'
+          : paymentFailed()
+            ? 'Sikertelen tranzakció.'
+            : 'Köszönjük a rendelésedet!'
+      }}
+    </h1>
+
+    @if (paymentInterrupted()) {
+      <p>Megszakítottad a fizetést a SimplePay fizetőoldalán.</p>
+
+      <p>A rendelésed bankkártyás fizetése nem fejeződött be.</p>
+    } @else if (paymentFailed()) {
+      @if (simplePayTransactionId()) {
+        <p><strong>SimplePay tranzakció azonosító:</strong> {{ simplePayTransactionId() }}</p>
+      }
+
+      <p>
+        Kérünk, ellenőrizd a tranzakció során megadott adatok helyességét. Ha minden
+        adatot helyesen adtál meg, a visszautasítás okának kivizsgálásához vedd fel a
+        kapcsolatot a kártyakibocsátó bankoddal.
+      </p>
+    } @else {
+      <p>A rendelésedet sikeresen rögzítettük.</p>
+
+      <p>Hamarosan felvesszük veled a kapcsolatot.</p>
+    }
+    @if (orderNumber() && !paymentInterrupted() && !paymentFailed()) {
+      <div class="order-number">
+        <span>Rendelési szám</span>
+        <strong>{{ orderNumber() }}</strong>
+      </div>
+    }
+
+    @if (simplePayTransactionId() && !paymentInterrupted()) {
+      <div class="order-number">
+        <span>SimplePay tranzakció azonosító</span>
+        <strong>{{ simplePayTransactionId() }}</strong>
+      </div>
+    }
+
+    @if (paymentInterrupted() || paymentFailed()) {
+      <a routerLink="/penztar" class="home-button"> Vissza a pénztárhoz </a>
+    } @else {
+      <a routerLink="/" class="home-button"> Vissza a főoldalra </a>
+    }
+  </div>
+</section>

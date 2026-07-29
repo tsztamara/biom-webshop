@@ -1,0 +1,18 @@
+.favorites-page { max-width: 1400px; margin: 0 auto; padding: 5rem 8% 7rem; }
+.eyebrow { color: #a27d27; font-weight: 800; letter-spacing: .14em; font-size: .78rem; }
+h1 { margin: .6rem 0 2rem; color: #574323; font-size: clamp(2.3rem, 5vw, 3.8rem); }
+.favorites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1.5rem;
+
+  app-product-card {
+    min-width: 0;
+  }
+}
+.empty-state { display: grid; justify-items: center; padding: clamp(2.5rem, 7vw, 5rem); text-align: center; border: 1px solid #ded7cc; border-radius: 20px; background: white; }
+.empty-state > i { margin-bottom: 1rem; color: #c8a24a; font-size: 3rem; }
+.empty-state h2 { color: #574323; }
+.empty-state p { margin-top: .6rem; }
+.empty-state a { margin-top: 1.5rem; padding: .85rem 1.25rem; border-radius: 10px; background: #c8a24a; color: white; text-decoration: none; font-weight: 750; }
+@media (max-width: 900px) { .favorites-grid { grid-template-columns: 1fr; } }

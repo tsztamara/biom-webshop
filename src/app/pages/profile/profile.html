@@ -1,0 +1,228 @@
+<section class="profile-page">
+  @if (!auth.isLoggedIn()) {
+    <div class="auth-card">
+      <div class="auth-intro">
+        <span class="eyebrow">BIOM FIÓK</span>
+        @if (mode() === 'login') {
+          <h1>Jó újra látni!</h1>
+          <p>Lépj be a fiókodba, hogy elérd mentett adataidat, kedvenceidet és korábbi vásárlásaidat.</p>
+        } @else {
+          <h1>Legközelebb már ismerősként várunk.</h1>
+          <p>Mentsd el a kapcsolattartási és címadataidat, hogy a következő rendelés néhány kattintás legyen.</p>
+        }
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" [class.active]="mode() === 'login'" (click)="setMode('login')">Belépés</button>
+        <button type="button" [class.active]="mode() === 'register'" (click)="setMode('register')">Regisztráció</button>
+      </div>
+
+      @if (mode() === 'login') {
+        <form [formGroup]="loginForm" (ngSubmit)="login()" class="stacked-form">
+          <div class="field">
+            <label for="login-email">E-mail-cím</label>
+            <input id="login-email" type="email" formControlName="email" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="login-password">Jelszó</label>
+            <div class="password-field">
+              <input
+                id="login-password"
+                [type]="showLoginPassword() ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                [attr.aria-label]="showLoginPassword() ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'"
+                [attr.aria-pressed]="showLoginPassword()"
+                (click)="toggleLoginPasswordVisibility()"
+              >
+                <i class="bi" [class.bi-eye-slash]="showLoginPassword()" [class.bi-eye]="!showLoginPassword()" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="forgot-password-link" (click)="openForgotPassword()">
+            Elfelejtetted a jelszavad?
+          </button>
+          <button class="primary-button" type="submit" [disabled]="isSubmitting()">Belépés</button>
+        </form>
+
+        @if (forgotPasswordOpen()) {
+          <form [formGroup]="forgotPasswordForm" (ngSubmit)="forgotPassword()" class="forgot-password-form">
+            <p>Add meg az e-mail-címed, és küldünk egy linket az új jelszó megadásához.</p>
+            <div class="field">
+              <label for="forgot-email">E-mail-cím</label>
+              <input id="forgot-email" type="email" formControlName="email" autocomplete="email" />
+            </div>
+            <button class="secondary-button" type="submit" [disabled]="isSubmitting()">
+              {{ isSubmitting() ? 'Küldés...' : 'Jelszó-visszaállító link küldése' }}
+            </button>
+          </form>
+        }
+      } @else {
+        <form [formGroup]="profileForm" (ngSubmit)="register()" class="stacked-form">
+          <h2>Kapcsolattartás</h2>
+          <div class="form-grid">
+            <div class="field full-width"><label for="name">Név</label><input id="name" type="text" formControlName="name" autocomplete="name" /></div>
+            <div class="field"><label for="email">E-mail-cím</label><input id="email" type="email" formControlName="email" autocomplete="email" /></div>
+            <div class="field">
+              <label for="phone">Telefonszám</label>
+              <input id="phone" type="tel" formControlName="phoneNumber" autocomplete="tel" />
+              @if (profileForm.controls.phoneNumber.touched && profileForm.controls.phoneNumber.invalid) {
+                <small>Adj meg egy érvényes telefonszámot.</small>
+              }
+            </div>
+          </div>
+          <h2>Számlázási cím</h2>
+          <div class="form-grid">
+            <div class="field"><label for="zip">Irányítószám</label><input id="zip" type="text" formControlName="zipCode" autocomplete="postal-code" /></div>
+            <div class="field"><label for="city">Település</label><input id="city" type="text" formControlName="city" autocomplete="address-level2" /></div>
+            <div class="field full-width"><label for="address">Cím</label><input id="address" type="text" formControlName="address" autocomplete="street-address" /></div>
+          </div>
+          <label class="checkbox-row"><input type="checkbox" formControlName="shippingSameAsBilling" /> A szállítási cím megegyezik a számlázási címmel</label>
+          @if (!profileForm.controls.shippingSameAsBilling.value) {
+            <div class="form-grid">
+              <div class="field"><label>Szállítási irányítószám</label><input type="text" formControlName="shippingZipCode" /></div>
+              <div class="field"><label>Szállítási település</label><input type="text" formControlName="shippingCity" /></div>
+              <div class="field full-width"><label>Szállítási cím</label><input type="text" formControlName="shippingAddress" /></div>
+            </div>
+          }
+          <h2>Jelszó</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="password">Jelszó (legalább 8 karakter)</label>
+              <div class="password-field">
+                <input
+                  id="password"
+                  [type]="showRegisterPassword() ? 'text' : 'password'"
+                  formControlName="password"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  [attr.aria-label]="showRegisterPassword() ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'"
+                  [attr.aria-pressed]="showRegisterPassword()"
+                  (click)="toggleRegisterPasswordVisibility()"
+                >
+                  <i class="bi" [class.bi-eye-slash]="showRegisterPassword()" [class.bi-eye]="!showRegisterPassword()" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="password-confirm">Jelszó újra</label>
+              <div class="password-field">
+                <input
+                  id="password-confirm"
+                  [type]="showRegisterPasswordConfirm() ? 'text' : 'password'"
+                  formControlName="passwordConfirm"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  [attr.aria-label]="showRegisterPasswordConfirm() ? 'Jelszó elrejtése' : 'Jelszó megjelenítése'"
+                  [attr.aria-pressed]="showRegisterPasswordConfirm()"
+                  (click)="toggleRegisterPasswordConfirmVisibility()"
+                >
+                  <i class="bi" [class.bi-eye-slash]="showRegisterPasswordConfirm()" [class.bi-eye]="!showRegisterPasswordConfirm()" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+          <button class="primary-button" type="submit" [disabled]="isSubmitting()">Fiók létrehozása</button>
+        </form>
+      }
+      @if (errorMessage()) { <p class="message error">{{ errorMessage() }}</p> }
+      @if (successMessage()) { <p class="message success">{{ successMessage() }}</p> }
+    </div>
+  } @else {
+    <div class="profile-header">
+      <div><span class="eyebrow">FIÓKOM</span><h1>Szia, {{ auth.currentCustomer()?.name }}!</h1><p>Itt módosíthatod a következő rendelésnél használt adataidat.</p></div>
+      <button type="button" class="text-button" (click)="logout()">Kijelentkezés</button>
+    </div>
+    <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="auth-card stacked-form">
+      <h2>Kapcsolattartás</h2>
+      <div class="form-grid">
+        <div class="field full-width"><label>Név</label><input type="text" formControlName="name" /></div>
+        <div class="field"><label>E-mail-cím</label><input type="email" formControlName="email" /></div>
+        <div class="field">
+          <label>Telefonszám</label>
+          <input type="tel" formControlName="phoneNumber" />
+          @if (profileForm.controls.phoneNumber.touched && profileForm.controls.phoneNumber.invalid) {
+            <small>Adj meg egy érvényes telefonszámot.</small>
+          }
+        </div>
+      </div>
+      <h2>Számlázási cím</h2>
+      <div class="form-grid">
+        <div class="field"><label>Irányítószám</label><input type="text" formControlName="zipCode" /></div>
+        <div class="field"><label>Település</label><input type="text" formControlName="city" /></div>
+        <div class="field full-width"><label>Cím</label><input type="text" formControlName="address" /></div>
+      </div>
+      <label class="checkbox-row"><input type="checkbox" formControlName="shippingSameAsBilling" /> A szállítási cím megegyezik a számlázási címmel</label>
+      @if (!profileForm.controls.shippingSameAsBilling.value) {
+        <div class="form-grid">
+          <div class="field"><label>Szállítási irányítószám</label><input type="text" formControlName="shippingZipCode" /></div>
+          <div class="field"><label>Szállítási település</label><input type="text" formControlName="shippingCity" /></div>
+          <div class="field full-width"><label>Szállítási cím</label><input type="text" formControlName="shippingAddress" /></div>
+        </div>
+      }
+      <div class="button-row"><button class="primary-button" type="submit">Adatok mentése</button></div>
+      @if (errorMessage()) { <p class="message error">{{ errorMessage() }}</p> }
+      @if (successMessage()) { <p class="message success">{{ successMessage() }}</p> }
+    </form>
+
+    <section class="danger-zone" aria-labelledby="danger-zone-title">
+      <div>
+        <h2 id="danger-zone-title">Profil törlése</h2>
+        <p>A profilod, mentett adataid és kedvenceid véglegesen törlődnek.</p>
+      </div>
+      <button type="button" class="delete-profile-button" (click)="profileDeletionModal.set(true)">
+        Profil törlése
+      </button>
+    </section>
+  }
+</section>
+
+@if (registrationSuccessModal()) {
+  <div class="registration-modal-backdrop">
+    <div class="registration-modal" role="dialog" aria-modal="true" aria-labelledby="registration-success-title">
+      <div class="registration-success-icon" aria-hidden="true">
+        <i class="bi bi-check-lg"></i>
+      </div>
+      <span class="eyebrow">ÜDV A BIOM-NÁL</span>
+      <h2 id="registration-success-title">Sikeres regisztráció</h2>
+      <p>A fiókod elkészült. Merre induljunk tovább?</p>
+
+      <div class="registration-modal-actions">
+        <button type="button" class="secondary-button" (click)="continueAfterRegistration('/')">
+          Tudj meg többet rólunk
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+        <button type="button" class="primary-button" (click)="continueAfterRegistration('/termekek')">
+          Válogass termékeink között
+          <i class="bi bi-arrow-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (profileDeletionModal()) {
+  <div class="registration-modal-backdrop">
+    <div class="registration-modal deletion-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-profile-title">
+      <div class="registration-success-icon danger" aria-hidden="true"><i class="bi bi-exclamation-triangle"></i></div>
+      <h2 id="delete-profile-title">Biztosan törlöd a profilodat?</h2>
+      <p>Ez a művelet nem vonható vissza. A mentett profiladatok és kedvencek végleg elvesznek.</p>
+      <div class="registration-modal-actions">
+        <button type="button" class="secondary-button" [disabled]="isDeletingProfile()" (click)="profileDeletionModal.set(false)">Mégse</button>
+        <button type="button" class="delete-profile-button confirm" [disabled]="isDeletingProfile()" (click)="deleteProfile()">
+          {{ isDeletingProfile() ? 'Törlés...' : 'Igen, törlöm' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

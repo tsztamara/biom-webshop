@@ -1,0 +1,25 @@
+<section class="favorites-page">
+  <span class="eyebrow">FIÓKOM</span>
+  <h1>Kedvenceim</h1>
+
+  @if (!auth.isLoggedIn()) {
+    <div class="empty-state">
+      <i class="bi bi-person-lock" aria-hidden="true"></i>
+      <h2>Jelentkezz be a folytatáshoz</h2>
+      <a routerLink="/fiokom" [queryParams]="{ returnUrl: '/kedvenceim' }">Belépés</a>
+    </div>
+  } @else if (favorites.products().length) {
+    <div class="favorites-grid">
+      @for (product of favorites.products(); track product.id) {
+        <app-product-card [product]="product"></app-product-card>
+      }
+    </div>
+  } @else {
+    <div class="empty-state">
+      <i class="bi bi-heart" aria-hidden="true"></i>
+      <h2>Még nincs kedvenc terméked.</h2>
+      <p>A termékeken található szív ikonnal mentheted el őket ide.</p>
+      <a routerLink="/termekek">Termékek böngészése</a>
+    </div>
+  }
+</section>

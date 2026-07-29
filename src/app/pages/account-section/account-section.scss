@@ -1,0 +1,8 @@
+.account-section-page { max-width: 880px; margin: 0 auto; padding: 5rem 1.5rem 7rem; }
+.eyebrow { color: #a27d27; font-weight: 800; letter-spacing: .14em; font-size: .78rem; }
+h1 { margin: .6rem 0 2rem; color: #574323; font-size: clamp(2.3rem, 5vw, 3.8rem); }
+.empty-state { display: grid; justify-items: center; padding: clamp(2.5rem, 7vw, 5rem); text-align: center; border: 1px solid #ded7cc; border-radius: 20px; background: white; box-shadow: 0 16px 45px rgba(87,67,35,.06); }
+.empty-state > i { margin-bottom: 1.2rem; color: #c8a24a; font-size: 3rem; }
+.empty-state h2 { margin-bottom: .65rem; color: #574323; }
+.empty-state p { max-width: 520px; line-height: 1.6; }
+.empty-state a { margin-top: 1.5rem; padding: .85rem 1.25rem; border-radius: 10px; background: #c8a24a; color: white; text-decoration: none; font-weight: 750; }

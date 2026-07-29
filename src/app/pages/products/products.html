@@ -1,0 +1,40 @@
+<section class="products-page">
+  <div class="page-header">
+    <span class="eyebrow">Webshop</span>
+    <h1>Termékeink</h1>
+    <p>Válogass prémium minőségű lisztjeink közül.</p>
+
+    <nav class="category-navigation" aria-label="Termékkategóriák">
+      @for (category of categories(); track category.id) {
+        <button type="button" (click)="scrollToCategory(category.id)">
+          {{ category.title }}
+          <span>{{ category.products.length }}</span>
+        </button>
+      }
+    </nav>
+  </div>
+
+  <div class="category-list">
+    @for (category of categories(); track category.id) {
+      <section class="product-category" [id]="category.id">
+        <header class="category-header">
+          <div>
+            <span class="category-eyebrow">{{ category.eyebrow }}</span>
+            <h2>{{ category.title }}</h2>
+          </div>
+          <p>{{ category.description }}</p>
+        </header>
+
+        @if (category.products.length) {
+          <div class="product-grid">
+            @for (product of category.products; track product.id) {
+              <app-product-card [product]="product"></app-product-card>
+            }
+          </div>
+        } @else {
+          <div class="empty-category">Hamarosan új termékek érkeznek ebbe a kategóriába.</div>
+        }
+      </section>
+    }
+  </div>
+</section>

@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /kosar
+Disallow: /penztar
+Disallow: /fiokom
+Disallow: /kedvenceim
+Disallow: /rendeleseim
+Disallow: /rendeles-sikeres
+Disallow: /jelszo-visszaallitas
+Disallow: /szallitas-fizetes
+
+Sitemap: https://biomliszt.hu/sitemap.xml
+Sitemap: https://api.biomliszt.hu/sitemap.xml

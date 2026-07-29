@@ -1,0 +1,105 @@
+<section class="cart-page">
+  <h1>Kosár</h1>
+
+  @if (cartService.items().length === 0) {
+    <div class="empty-cart">
+      <p>A kosár jelenleg üres.</p>
+
+      <a routerLink="/termekek" class="shop-button"> Termékek böngészése </a>
+    </div>
+  } @else {
+    <div class="cart-items">
+      @for (item of cartService.items(); track item.variantId) {
+        <div class="cart-item">
+          <div class="cart-product">
+            @if (item.imageUrl) {
+              <a [routerLink]="['/termekek', item.productId]" class="cart-product-image-link">
+                <img [src]="item.imageUrl" [alt]="item.productName" />
+              </a>
+            }
+            <div>
+              <h3>
+                <a [routerLink]="['/termekek', item.productId]">{{ item.productName }}</a>
+              </h3>
+              <p>{{ item.weightKg }} kg</p>
+            </div>
+          </div>
+
+          <div class="quantity-controls">
+            <button type="button" (click)="updateQuantity(item.variantId, item.quantity - 1)">
+              −
+            </button>
+
+            <span>{{ item.quantity }}</span>
+
+            <button type="button" (click)="updateQuantity(item.variantId, item.quantity + 1)">
+              +
+            </button>
+          </div>
+
+          <div class="unit-price">
+            <small>Egységár bruttó</small>
+            {{ item.price }} Ft
+            <small>Nettó {{ netFromGross(item.price) }} Ft · ÁFA (27%) {{ vatFromGross(item.price) }} Ft</small>
+          </div>
+
+          <div class="line-total">
+            <small>Összesen bruttó</small>
+            {{ item.price * item.quantity }} Ft
+            <small>
+              Nettó {{ netFromGross(item.price * item.quantity) }} Ft · ÁFA (27%)
+              {{ vatFromGross(item.price * item.quantity) }} Ft
+            </small>
+          </div>
+
+          <button type="button" class="remove-button" [attr.aria-label]="item.productName + ' törlése a kosárból'" (click)="removeItem(item.variantId)">
+            <i class="bi bi-trash" aria-hidden="true"></i><span>Törlés</span>
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (!auth.isLoggedIn()) {
+      <aside class="account-offer">
+        <div class="account-offer-icon" aria-hidden="true">
+          <i class="bi bi-person-check"></i>
+        </div>
+        <div class="account-offer-copy">
+          <h2>Legyen gyorsabb a következő rendelés</h2>
+          <p>
+            Regisztrálj, és elmentjük a kapcsolattartási és címadataidat, hogy legközelebb ne
+            kelljen újra begépelned őket.
+          </p>
+        </div>
+        <div class="account-offer-actions">
+          <a
+            routerLink="/fiokom"
+            [queryParams]="{ mode: 'register', returnUrl: '/kosar' }"
+            class="register-button"
+          >
+            Regisztráció
+          </a>
+          <a routerLink="/fiokom" [queryParams]="{ returnUrl: '/kosar' }" class="login-link">
+            Már van fiókom
+          </a>
+        </div>
+      </aside>
+    }
+
+    <div class="cart-summary">
+      <h2>Végösszeg</h2>
+
+      <div class="total">{{ total() }} Ft</div>
+      <div class="vat-breakdown">
+        Nettó {{ netFromGross(total()) }} Ft · ÁFA (27%) {{ vatFromGross(total()) }} Ft
+      </div>
+
+      <p class="shipping-note">A szállítási módot és annak díját a pénztárban választhatod ki.</p>
+
+      <div class="cart-summary-actions">
+        <a routerLink="/termekek" class="continue-shopping-button"> Tovább válogatok </a>
+        <a routerLink="/penztar" class="checkout-button"> Tovább a pénztárhoz </a>
+      </div>
+    </div>
+  }
+</section>

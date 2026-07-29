@@ -1,0 +1,78 @@
+<section class="order-history-page">
+  <span class="eyebrow">FIÓKOM</span>
+  <h1>Korábbi vásárlásaim</h1>
+
+  @if (!auth.isLoggedIn()) {
+    <div class="empty-state">
+      <i class="bi bi-person-lock" aria-hidden="true"></i>
+      <h2>Jelentkezz be a folytatáshoz</h2>
+      <p>A korábbi vásárlásaidat a személyes fiókodban tudod áttekinteni.</p>
+      <a routerLink="/fiokom" [queryParams]="{ returnUrl: returnUrl }">Belépés</a>
+    </div>
+  } @else if (isLoading()) {
+    <div class="empty-state">
+      <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+      <h2>Rendelések betöltése...</h2>
+    </div>
+  } @else if (errorMessage()) {
+    <div class="empty-state error">
+      <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+      <h2>Valami nem sikerült</h2>
+      <p>{{ errorMessage() }}</p>
+      <button type="button" (click)="loadOrders()">Újrapróbálom</button>
+    </div>
+  } @else if (orders().length === 0) {
+    <div class="empty-state">
+      <i class="bi bi-clock-history" aria-hidden="true"></i>
+      <h2>Még nincs korábbi vásárlásod.</h2>
+      <p>Ha leadsz egy rendelést bejelentkezett fiókkal, itt fogod látni.</p>
+      <a routerLink="/termekek">Termékek böngészése</a>
+    </div>
+  } @else {
+    <div class="orders-list">
+      @for (order of orders(); track order.id) {
+        <article class="order-card">
+          <header>
+            <div>
+              <span class="order-number">{{ order.orderNumber }}</span>
+              <time>{{ order.createdAt | date: 'yyyy. MM. dd. HH:mm' }}</time>
+            </div>
+            <span class="status">{{ statusLabel(order.status) }}</span>
+          </header>
+
+          <div class="order-items">
+            @for (item of order.items; track item.id) {
+              <div class="order-item">
+                @if (item.variant.imageUrl) {
+                  <a [routerLink]="['/termekek', item.variant.product.id]" class="order-item-image-link">
+                    <img [src]="item.variant.imageUrl" [alt]="item.variant.product.name" />
+                  </a>
+                }
+                <div>
+                  <strong>
+                    <a [routerLink]="['/termekek', item.variant.product.id]">
+                      {{ item.variant.product.name }}
+                    </a>
+                  </strong>
+                  <small>{{ item.variant.weightKg }} kg × {{ item.quantity }}</small>
+                </div>
+                <span>{{ itemTotal(item) }} Ft</span>
+              </div>
+            }
+          </div>
+
+          <footer>
+            <div>
+              <span>Termékek összesen</span>
+              <strong>{{ orderTotal(order) }} Ft</strong>
+            </div>
+            <button type="button" class="reorder-button" (click)="reorder(order)">
+              <i class="bi bi-bag-plus" aria-hidden="true"></i>
+              Újravásárolom
+            </button>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</section>

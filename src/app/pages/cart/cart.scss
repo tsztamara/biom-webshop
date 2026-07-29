@@ -1,0 +1,233 @@
+.cart-page {
+  padding: 5rem 8%;
+}
+
+.cart-page h1 {
+  color: #574323;
+  margin-bottom: 2rem;
+}
+
+.cart-items {
+  display: grid;
+  gap: 1rem;
+}
+
+.cart-item {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr auto;
+  gap: 1rem;
+  align-items: center;
+
+  padding: 1rem;
+
+  background: white;
+  border: 1px solid #ded7cc;
+  border-radius: 12px;
+}
+
+.cart-product { display: flex; align-items: center; gap: 1rem; }
+.cart-product img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: #f3efe6; }
+.cart-product-image-link {
+  flex: 0 0 auto;
+  border-radius: 10px;
+}
+.cart-product h3 a {
+  color: #574323;
+  text-decoration: none;
+}
+.cart-product h3 a:hover {
+  color: #8b6820;
+}
+.unit-price, .line-total { display: grid; gap: .25rem; color: #574323; font-weight: 650; }
+.unit-price small, .line-total small { color: #8b8175; font-weight: 400; }
+
+.cart-summary {
+  margin-top: 2rem;
+  padding: 2rem;
+
+  background: #f3efe6;
+  border-radius: 16px;
+}
+
+.account-offer {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 1.25rem;
+
+  margin-top: 2rem;
+  padding: 1.5rem;
+
+  background: white;
+  border: 1px solid #ded7cc;
+  border-radius: 16px;
+}
+
+.account-offer-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #f3efe6;
+  color: #9a7728;
+  font-size: 1.4rem;
+}
+
+.account-offer-copy {
+  h2 {
+    margin-bottom: 0.35rem;
+    color: #574323;
+    font-size: 1.15rem;
+  }
+
+  p {
+    max-width: 620px;
+    line-height: 1.5;
+  }
+}
+
+.account-offer-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.register-button {
+  padding: 0.8rem 1.1rem;
+  border-radius: 10px;
+  background: #574323;
+  color: white;
+  text-decoration: none;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.login-link {
+  color: #70551e;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.total {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #574323;
+  margin: 1rem 0 0.25rem;
+}
+.vat-breakdown { color: #766b5f; font-size: .95rem; margin-bottom: 1rem; }
+.shipping-note { margin: 0.75rem 0 1.25rem; color: #766b5f; font-size: .92rem; }
+
+.cart-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+}
+
+.checkout-button,
+.shop-button,
+.continue-shopping-button {
+  display: inline-block;
+
+  padding: 1rem 1.5rem;
+
+  background: #c8a24a;
+  color: white;
+
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+.continue-shopping-button {
+  color: #574323;
+  background: #fffdf8;
+  border: 1px solid #d2c2a8;
+}
+
+.remove-button {
+  border: none;
+  background: #b56a5a;
+  color: white;
+
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+
+  cursor: pointer;
+}
+.remove-button i { margin-right: .35rem; }
+
+.empty-cart {
+  text-align: center;
+  padding: 4rem 0;
+}
+
+.quantity-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  button {
+    width: 34px;
+    height: 34px;
+
+    border: none;
+    border-radius: 8px;
+
+    background: #f3efe6;
+    color: #574323;
+
+    font-size: 1.2rem;
+    cursor: pointer;
+  }
+
+  span {
+    min-width: 24px;
+    text-align: center;
+    font-weight: 700;
+  }
+}
+
+.empty-cart p {
+  margin-bottom: 1.5rem;
+}
+
+@media (max-width: 800px) {
+  .cart-item {
+    grid-template-columns: 1fr auto;
+  }
+
+  .cart-product { grid-column: 1 / -1; }
+  .unit-price { display: none; }
+  .line-total { justify-self: end; }
+  .remove-button span { display: none; }
+  .remove-button i { margin: 0; }
+
+  .account-offer {
+    grid-template-columns: auto 1fr;
+  }
+
+  .account-offer-actions {
+    grid-column: 1 / -1;
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .cart-page {
+    padding: 3rem 1.25rem;
+  }
+
+  .account-offer {
+    grid-template-columns: 1fr;
+  }
+
+  .account-offer-icon {
+    display: none;
+  }
+
+  .account-offer-actions {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+}

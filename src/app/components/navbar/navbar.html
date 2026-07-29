@@ -1,0 +1,156 @@
+<header class="navbar">
+  <a routerLink="/" class="logo">
+    <img src="/logo2.png" alt="BIOM" />
+  </a>
+  <button class="hamburger" type="button" (click)="toggleMenu()">☰</button>
+
+  <nav class="nav-links" [class.mobile-open]="isMenuOpen()">
+    <a routerLink="/" (click)="closeMenu()">Főoldal</a>
+    <button type="button" (click)="closeMenu()" (click)="scrollToSection('rolunk')">Rólunk</button>
+    <button type="button" (click)="closeMenu()" (click)="scrollToSection('alapanyag')">
+      Alapanyag
+    </button>
+    <button type="button" (click)="closeMenu()" (click)="scrollToSection('malmaink')">
+      Malmaink
+    </button>
+    <button type="button" (click)="closeMenu()" (click)="scrollToSection('termekek')">
+      Termékek
+    </button>
+    <button type="button" (click)="closeMenu()" (click)="scrollToSection('kapcsolat')">
+      Kapcsolat
+    </button>
+
+    <div class="account-menu">
+      <button
+        type="button"
+        class="account-trigger"
+        [class.logged-in]="auth.isLoggedIn()"
+        [attr.aria-label]="
+          auth.isLoggedIn() ? 'Bejelentkezett fiók menüje' : 'Belépés és regisztráció'
+        "
+        aria-haspopup="menu"
+        [attr.aria-expanded]="isAccountMenuOpen()"
+        (click)="toggleAccountMenu($event)"
+      >
+        <i
+          class="bi"
+          [class.bi-person-check-fill]="auth.isLoggedIn()"
+          [class.bi-person-circle]="!auth.isLoggedIn()"
+          aria-hidden="true"
+        ></i>
+      </button>
+
+      @if (isAccountMenuOpen()) {
+        <div class="account-dropdown" role="menu" (click)="$event.stopPropagation()">
+          @if (auth.isLoggedIn()) {
+            <a routerLink="/fiokom" role="menuitem" (click)="closeMenu()"
+              ><i class="bi bi-person" aria-hidden="true"></i>Profil</a
+            >
+            <a routerLink="/kedvenceim" role="menuitem" (click)="closeMenu()"
+              ><i class="bi bi-heart" aria-hidden="true"></i>Kedvenceim</a
+            >
+            <a routerLink="/rendeleseim" role="menuitem" (click)="closeMenu()"
+              ><i class="bi bi-clock-history" aria-hidden="true"></i>Korábbi vásárlásaim</a
+            >
+            <button type="button" class="logout-menu-item" role="menuitem" (click)="logout()">
+              <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+              Kijelentkezés
+            </button>
+          } @else {
+            <a
+              routerLink="/fiokom"
+              [queryParams]="{ returnUrl: currentUrl() }"
+              role="menuitem"
+              (click)="closeMenu()"
+              ><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i>Belépés</a
+            >
+            <a
+              routerLink="/fiokom"
+              [queryParams]="{ mode: 'register', returnUrl: currentUrl() }"
+              role="menuitem"
+              (click)="closeMenu()"
+              ><i class="bi bi-person-plus" aria-hidden="true"></i>Regisztráció</a
+            >
+          }
+        </div>
+      }
+    </div>
+
+    <div class="cart-menu" [class.suppressed]="isCartSummarySuppressed()">
+      <a
+        routerLink="/kosar"
+        (click)="closeCartSummary()"
+        class="cart-link"
+        aria-label="Kosár megnyitása"
+      >
+        <i class="bi bi-bag" aria-hidden="true"></i>
+        <span class="cart-label">Kosár</span>
+
+        @if (cartCount() > 0) {
+          <span class="cart-badge">{{ cartCount() }}</span>
+        }
+      </a>
+
+      <div class="cart-summary" aria-label="Kosár összesítő">
+        <div class="cart-summary-header">
+          <strong>Kosarad</strong>
+          <span>{{ cartCount() }} db</span>
+        </div>
+
+        @if (cartItems().length) {
+          <div class="cart-summary-items">
+            @for (item of cartItems().slice(0, 3); track item.variantId) {
+              <div class="cart-summary-item">
+                @if (item.imageUrl) {
+                  <a [routerLink]="['/termekek', item.productId]" (click)="closeCartSummary()" class="cart-summary-image-link">
+                    <img [src]="item.imageUrl" [alt]="item.productName" />
+                  </a>
+                } @else {
+                  <a [routerLink]="['/termekek', item.productId]" (click)="closeCartSummary()" class="cart-item-placeholder"
+                    ><i class="bi bi-bag" aria-hidden="true"></i
+                  ></a>
+                }
+                <div>
+                  <strong>
+                    <a [routerLink]="['/termekek', item.productId]" (click)="closeCartSummary()">
+                      {{ item.productName }}
+                    </a>
+                  </strong>
+                  <small>{{ item.quantity }} × {{ item.weightKg }} kg</small>
+                </div>
+                <b>{{ item.price * item.quantity }} Ft</b>
+              </div>
+            }
+            @if (cartItems().length > 3) {
+              <p class="more-cart-items">+ {{ cartItems().length - 3 }} további termék</p>
+            }
+          </div>
+
+          <div class="cart-summary-total">
+            <span>Összesen</span>
+            <strong>{{ cartSubtotal() }} Ft</strong>
+          </div>
+          <div class="cart-summary-actions">
+            <a routerLink="/kosar" (click)="closeCartSummary()">Kosár</a>
+            <a routerLink="/penztar" class="checkout-link" (click)="closeCartSummary()">Pénztár</a>
+          </div>
+        } @else {
+          <div class="empty-cart-summary">
+            <i class="bi bi-bag" aria-hidden="true"></i>
+            <p>A kosarad még üres.</p>
+          </div>
+        }
+      </div>
+    </div>
+  </nav>
+</header>
+
+@if (logoutNotification()) {
+  <div class="logout-toast" role="status" aria-live="polite">
+    <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+    <span>Sikeresen kijelentkeztél.</span>
+    <button type="button" aria-label="Értesítés bezárása" (click)="dismissLogoutNotification()">
+      ×
+    </button>
+  </div>
+}

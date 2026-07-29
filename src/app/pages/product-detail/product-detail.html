@@ -1,0 +1,238 @@
+<section class="product-detail-page">
+  @if (product(); as product) {
+    <a routerLink="/termekek" class="back-link">← Vissza a termékekhez</a>
+
+    <div class="product-detail">
+      <div class="product-gallery">
+        <div
+          class="product-image"
+          role="button"
+          tabindex="0"
+          aria-label="Termékkép nagyítása"
+          (click)="openImageLightbox()"
+          (keydown.enter)="openImageLightbox()"
+          (keydown.space)="$event.preventDefault(); openImageLightbox()"
+        >
+          <img [src]="getMainImageUrl(product)" [alt]="product.name" />
+
+          @if (getProductImages(product).length > 1) {
+            <button
+              type="button"
+              class="gallery-nav previous"
+              aria-label="Előző termékkép"
+              (click)="$event.stopPropagation(); previousImage(product)"
+            >
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+
+            <button
+              type="button"
+              class="gallery-nav next"
+              aria-label="Következő termékkép"
+              (click)="$event.stopPropagation(); nextImage(product)"
+            >
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+
+        @if (getProductImages(product).length > 1) {
+          <div class="product-thumbnails" aria-label="Termékképek">
+            @for (imageUrl of getProductImages(product); track imageUrl) {
+              <button
+                type="button"
+                [class.active]="getMainImageUrl(product) === imageUrl"
+                (click)="selectImage(imageUrl)"
+              >
+                <img [src]="imageUrl" [alt]="product.name + ' további képe'" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="product-info">
+        <div class="title-row">
+          <h1>{{ product.name }}</h1>
+
+          @if (isTemporarilyOutOfStock(product)) {
+            <span class="detail-stock-badge">Átmeneti készlethiány</span>
+          }
+
+          @if (selectedVariant; as variant) {
+            @if (variant.isBio) {
+              <img src="/bio.png" alt="BIO minősítés" class="bio-product-badge" />
+            }
+          }
+
+          <button
+            type="button"
+            class="detail-favorite-button"
+            [class.active]="favorites.isFavorite(product.id)"
+            (click)="toggleFavorite(product)"
+          >
+            <i
+              class="bi"
+              [class.bi-heart-fill]="favorites.isFavorite(product.id)"
+              [class.bi-heart]="!favorites.isFavorite(product.id)"
+              aria-hidden="true"
+            ></i>
+            {{ favorites.isFavorite(product.id) ? 'Kedvenc' : 'Kedvencekhez' }}
+          </button>
+        </div>
+
+        <div class="placeholder-box">
+          <h2>Felhasználási javaslat</h2>
+          <p>
+            {{
+              product.usageSuggestion || 'Kenyerekhez, péksüteményekhez és házi sütéshez ajánlott.'
+            }}
+          </p>
+        </div>
+
+        @if (isTemporarilyOutOfStock(product)) {
+          <div class="temporary-stock-notice">
+            <h2>Átmeneti készlethiány</h2>
+            <p>
+              Ez a termék jelenleg átmenetileg nem rendelhető. Nézz vissza később, hamarosan újra
+              elérhető lehet.
+            </p>
+          </div>
+        } @else if (!hasAvailableVariants(product)) {
+          <div class="temporary-stock-notice">
+            <h2>Jelenleg nincs elérhető kiszerelés</h2>
+            <p>
+              Ennél a terméknél most egyik kiszerelés sem rendelhető. Nézz vissza később, hamarosan
+              újra elérhető lehet.
+            </p>
+          </div>
+        } @else if (getAvailableVariants(product).length > 0) {
+          <div class="variants-section">
+            <h3>Kiszerelés</h3>
+
+            <div class="variant-buttons">
+              @for (variant of getAvailableVariants(product); track variant.id) {
+                <button
+                  type="button"
+                  class="variant-button"
+                  [class.active]="variant.id === selectedVariantId()"
+                  (click)="selectVariant(variant.id)"
+                >
+                  {{ variant.weightKg }} kg
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (!isTemporarilyOutOfStock(product) && selectedVariant; as variant) {
+          <div class="price-section">
+            <span class="price-label">Ár</span>
+            @if (variant.price > 0) {
+              <div class="price">{{ variant.price }} Ft</div>
+              <div class="vat-breakdown">
+                Nettó {{ netFromGross(variant.price) }} Ft · ÁFA (27%)
+                {{ vatFromGross(variant.price) }} Ft
+              </div>
+              <div class="price-per-kg">{{ getPricePerKg(variant) }} Ft / kg</div>
+            } @else {
+              <div class="price unavailable">Hamarosan elérhető</div>
+            }
+          </div>
+        }
+
+        @if (!isTemporarilyOutOfStock(product) && selectedVariant) {
+          <div class="cart-row">
+            <app-quantity-selector [(quantity)]="quantity"></app-quantity-selector>
+
+            <button
+              type="button"
+              class="cart-button"
+              [disabled]="!selectedVariant || selectedVariant.price <= 0"
+              (click)="addToCart()"
+            >
+              <i class="bi bi-bag-plus" aria-hidden="true"></i>
+              {{ selectedVariant && selectedVariant.price > 0 ? 'Kosárba teszem' : 'Hamarosan' }}
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="product-detail-sections" aria-label="Termékinformációk">
+      <section class="product-detail-card">
+        <h2>Termék leírás</h2>
+        <p>
+          {{ product.description || 'Prémium minőségű liszt gondosan válogatott alapanyagból.' }}
+        </p>
+      </section>
+
+      <section class="product-detail-card allergen-card">
+        <h2>Allergének</h2>
+        <p>
+          {{
+            product.allergens ||
+              'Glutént tartalmazhat. Érzékenység esetén mindig ellenőrizd a termék csomagolásán szereplő információkat.'
+          }}
+        </p>
+      </section>
+
+      <section class="product-detail-card">
+        <h2>Szavatosság</h2>
+        <p>Csomagolástól számított 8 hónap, a pontos dátum a csomagoláson található.</p>
+      </section>
+
+      <section class="product-detail-card">
+        <h2>Tárolás</h2>
+        <p>Napfénytől védve, száraz, hűvös helyen tartandó!</p>
+      </section>
+    </div>
+
+    @if (isImageLightboxOpen()) {
+      <div
+        class="image-lightbox"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Nagyított termékkép"
+        (click)="closeImageLightbox()"
+      >
+        <div class="image-lightbox-content" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="image-lightbox-close"
+            aria-label="Nagyított kép bezárása"
+            (click)="closeImageLightbox()"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+
+          @if (getProductImages(product).length > 1) {
+            <button
+              type="button"
+              class="image-lightbox-nav previous"
+              aria-label="Előző nagyított termékkép"
+              (click)="previousImage(product)"
+            >
+              <i class="bi bi-chevron-left" aria-hidden="true"></i>
+            </button>
+          }
+
+          <img [src]="getMainImageUrl(product)" [alt]="product.name + ' nagyított képe'" />
+
+          @if (getProductImages(product).length > 1) {
+            <button
+              type="button"
+              class="image-lightbox-nav next"
+              aria-label="Következő nagyított termékkép"
+              (click)="nextImage(product)"
+            >
+              <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  } @else {
+    <p>Termék betöltése...</p>
+  }
+</section>

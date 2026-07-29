@@ -1,0 +1,48 @@
+.quantity-selector {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+
+  border: 1px solid #ded7cc;
+  border-radius: 10px;
+  background: #faf8f4;
+  padding: 0.4rem;
+
+  button {
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 8px;
+    background: #f3efe6;
+    color: #574323;
+    font-size: 1.3rem;
+    cursor: pointer;
+
+    &:hover {
+      background: #d8b860;
+      color: white;
+    }
+  }
+
+  span {
+    min-width: 24px;
+    text-align: center;
+    font-weight: 700;
+    color: #574323;
+  }
+}
+
+:host(.compact) .quantity-selector {
+  gap: 0.4rem;
+  padding: 0.25rem;
+
+  button {
+    width: 32px;
+    height: 32px;
+    font-size: 1.1rem;
+  }
+
+  span {
+    min-width: 20px;
+  }
+}
