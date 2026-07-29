@@ -42,7 +42,22 @@
 
     <link rel="canonical" href="https://biomliszt.hu" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
-    <link rel="preload" as="image" href="/hero.jpg" fetchpriority="high" />
+    <link
+      rel="preload"
+      as="image"
+      href="/hero-mobile-760.jpg"
+      imagesrcset="/hero-mobile-480.jpg 480w, /hero-mobile-760.jpg 760w"
+      imagesizes="100vw"
+      media="(max-width: 768px)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/hero.jpg"
+      media="(min-width: 769px)"
+      fetchpriority="high"
+    />
 
     <script type="application/ld+json">
       {

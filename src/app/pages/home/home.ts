@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
@@ -16,11 +16,13 @@ import { phoneNumberValidator } from '../../utils/phone-validator';
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnDestroy, OnInit {
+  private productObserver?: IntersectionObserver;
   private readonly productsService = inject(ProductsService);
   private readonly seo = inject(SeoService);
   private readonly fb = inject(FormBuilder);
   private readonly contactService = inject(ContactService);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   products = signal<Product[]>([]);
   openMill = signal<'serbian' | 'astrie' | null>(null);
@@ -43,6 +45,36 @@ export class HomeComponent implements OnInit {
       'Prémium minőségű lisztek saját termesztésű búzából, hagyományos köves malomban őrölve. Rendelj közvetlenül a BIOM webshopból.',
       { path: '/', image: '/og-image-biom.jpg' },
     );
+
+    this.observeFeaturedProducts();
+  }
+
+  ngOnDestroy(): void {
+    this.productObserver?.disconnect();
+  }
+
+  private observeFeaturedProducts(): void {
+    if (typeof IntersectionObserver === 'undefined') {
+      window.setTimeout(() => this.loadFeaturedProducts(), 3000);
+      return;
+    }
+
+    const featuredSection = this.elementRef.nativeElement.querySelector('#termekek');
+    if (!featuredSection) return;
+
+    this.productObserver = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        this.productObserver?.disconnect();
+        this.loadFeaturedProducts();
+      },
+      { rootMargin: '500px 0px' },
+    );
+
+    this.productObserver.observe(featuredSection);
+  }
+
+  private loadFeaturedProducts(): void {
     this.productsService.getProducts().subscribe({
       next: (products) => {
         const featuredProducts = products.filter((product) =>
@@ -58,6 +90,7 @@ export class HomeComponent implements OnInit {
       },
     });
   }
+
   scrollToSection(sectionId: string): void {
     smoothScrollToElement(sectionId);
   }

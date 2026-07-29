@@ -13,7 +13,7 @@
           (keydown.enter)="openImageLightbox()"
           (keydown.space)="$event.preventDefault(); openImageLightbox()"
         >
-          <img [src]="getMainImageUrl(product)" [alt]="product.name" />
+          <img [src]="getMainImageUrl(product)" [alt]="product.name" width="900" height="900" fetchpriority="high" decoding="async" />
 
           @if (getProductImages(product).length > 1) {
             <button
@@ -44,7 +44,7 @@
                 [class.active]="getMainImageUrl(product) === imageUrl"
                 (click)="selectImage(imageUrl)"
               >
-                <img [src]="imageUrl" [alt]="product.name + ' további képe'" />
+                <img [src]="imageUrl" [alt]="product.name + ' további képe'" width="120" height="120" loading="lazy" decoding="async" />
               </button>
             }
           </div>
@@ -61,7 +61,7 @@
 
           @if (selectedVariant; as variant) {
             @if (variant.isBio) {
-              <img src="/bio.png" alt="BIO minősítés" class="bio-product-badge" />
+              <img src="/bio.png" alt="BIO minősítés" class="bio-product-badge" width="240" height="240" />
             }
           }
 
@@ -217,7 +217,7 @@
             </button>
           }
 
-          <img [src]="getMainImageUrl(product)" [alt]="product.name + ' nagyított képe'" />
+          <img [src]="getMainImageUrl(product)" [alt]="product.name + ' nagyított képe'" width="1200" height="1200" decoding="async" />
 
           @if (getProductImages(product).length > 1) {
             <button

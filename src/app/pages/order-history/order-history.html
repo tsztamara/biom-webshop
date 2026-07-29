@@ -45,7 +45,7 @@
               <div class="order-item">
                 @if (item.variant.imageUrl) {
                   <a [routerLink]="['/termekek', item.variant.product.id]" class="order-item-image-link">
-                    <img [src]="item.variant.imageUrl" [alt]="item.variant.product.name" />
+                    <img [src]="item.variant.imageUrl" [alt]="item.variant.product.name" width="96" height="96" loading="lazy" decoding="async" />
                   </a>
                 }
                 <div>

@@ -1,0 +1,22 @@
+# BIOM webshop
+
+## Rövid leírás
+
+A BIOM egy magyar családi webshop prémium lisztekhez, saját termesztésű búzából és hagyományos köves malomban őrölt termékekkel.
+
+## Fontos oldalak
+
+- Főoldal: https://biomliszt.hu/
+- Termékek: https://biomliszt.hu/termekek
+- Szállítási módok: https://biomliszt.hu/szallitasi-modok
+- Fizetési módok: https://biomliszt.hu/fizetesi-modok
+- ÁSZF: https://biomliszt.hu/aszf
+- Adatkezelési tájékoztató: https://biomliszt.hu/adatkezeles
+- Cookie tájékoztató: https://biomliszt.hu/cookies
+- Impresszum: https://biomliszt.hu/impresszum
+
+## Kapcsolat
+
+- Webshop: https://biomliszt.hu/
+- E-mail: webshop@biomliszt.hu
+

@@ -17,18 +17,18 @@
         <span class="new-badge">Újdonság</span>
       }
       @if (variant.isBio) {
-        <img src="/bio.png" alt="BIO minősítés" class="bio-badge" loading="lazy" decoding="async" />
+        <img src="/bio.png" alt="BIO minősítés" class="bio-badge" width="240" height="240" loading="lazy" decoding="async" />
       }
       <a [routerLink]="['/termekek', product().id]" class="product-image-link" [attr.aria-label]="product().name + ' termékadatlap'">
         @if (primaryImageUrl) {
-          <img [src]="primaryImageUrl" [alt]="product().name" class="product-photo" loading="lazy" decoding="async" />
+          <img [src]="primaryImageUrl" [alt]="product().name" class="product-photo" width="900" height="900" loading="lazy" decoding="async" />
         } @else {
-          <img src="/products/placeholder.jpg" [alt]="product().name" class="product-photo" loading="lazy" decoding="async" />
+          <img src="/products/placeholder.jpg" [alt]="product().name" class="product-photo" width="900" height="900" loading="lazy" decoding="async" />
         }
       </a>
     } @else {
       <a [routerLink]="['/termekek', product().id]" class="product-image-link" [attr.aria-label]="product().name + ' termékadatlap'">
-        <img src="/products/placeholder.jpg" [alt]="product().name" class="product-photo" loading="lazy" decoding="async" />
+        <img src="/products/placeholder.jpg" [alt]="product().name" class="product-photo" width="900" height="900" loading="lazy" decoding="async" />
       </a>
     }
   </div>

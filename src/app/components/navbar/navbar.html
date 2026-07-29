@@ -1,6 +1,6 @@
 <header class="navbar">
   <a routerLink="/" class="logo">
-    <img src="/logo2.png" alt="BIOM" />
+    <img src="/logo2-nav.png" alt="BIOM" width="115" height="48" />
   </a>
   <button class="hamburger" type="button" (click)="toggleMenu()">☰</button>
 
@@ -103,7 +103,7 @@
               <div class="cart-summary-item">
                 @if (item.imageUrl) {
                   <a [routerLink]="['/termekek', item.productId]" (click)="closeCartSummary()" class="cart-summary-image-link">
-                    <img [src]="item.imageUrl" [alt]="item.productName" />
+                    <img [src]="item.imageUrl" [alt]="item.productName" width="80" height="80" loading="lazy" decoding="async" />
                   </a>
                 } @else {
                   <a [routerLink]="['/termekek', item.productId]" (click)="closeCartSummary()" class="cart-item-placeholder"

@@ -43,6 +43,21 @@
 } -->
 
 <section class="hero">
+  <picture class="hero-background" aria-hidden="true">
+    <source
+      media="(max-width: 768px)"
+      srcset="/hero-mobile-480.jpg 480w, /hero-mobile-760.jpg 760w"
+      sizes="100vw"
+    />
+    <img
+      src="/hero-mobile-760.jpg"
+      alt=""
+      width="760"
+      height="477"
+      fetchpriority="high"
+      decoding="async"
+    />
+  </picture>
   <div class="hero-slideshow" aria-hidden="true">
     <span></span>
     <span></span>
@@ -74,14 +89,24 @@
       </div> -->
     </div>
     <div class="hero-logo">
-      <img src="/logo_feher.png" alt="BIOM logó" fetchpriority="high" decoding="async" />
+      <picture>
+        <source media="(min-width: 769px)" srcset="/logo_feher_hero.png" />
+        <img
+          src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw=="
+          alt="BIOM logó"
+          width="410"
+          height="720"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </picture>
     </div>
   </div>
 </section>
 
 <section id="rolunk" class="content-section">
   <div class="section-image">
-    <img src="/about.jpg" alt="A BIOM családi gazdaság" loading="lazy" decoding="async" />
+    <img src="/about.jpg" alt="A BIOM családi gazdaság" width="1600" height="1066" loading="lazy" decoding="async" />
   </div>
 
   <div class="section-text">
@@ -117,6 +142,8 @@
           <img
             src="/testverek.jpg"
             alt="A BIOM családi gazdaság mindennapjai"
+            width="1085"
+            height="1600"
             loading="lazy"
             decoding="async"
           />
@@ -150,6 +177,8 @@
     <img
       src="/buzaszem.jpg"
       alt="Búzamező, lisztjeink alapanyaga"
+      width="1600"
+      height="1066"
       loading="lazy"
       decoding="async"
     />
@@ -203,6 +232,8 @@
           <img
             src="/buza.jpg"
             alt="Saját termesztésű búza a BIOM lisztekhez"
+            width="1600"
+            height="1066"
             loading="lazy"
             decoding="async"
           />
@@ -244,7 +275,7 @@
   <div class="mill-gallery">
     <article class="mill-card">
       <div class="mill-image">
-        <img src="/ontottkoves.jpg" alt="Öntöttköves malom" loading="lazy" decoding="async" />
+        <img src="/ontottkoves.jpg" alt="Öntöttköves malom" width="1600" height="1066" loading="lazy" decoding="async" />
       </div>
       <div class="mill-content">
         <h2>
@@ -298,6 +329,8 @@
         <img
           src="/astrie.jpg"
           alt="Astrié francia gránitköves malom"
+          width="1600"
+          height="1066"
           loading="lazy"
           decoding="async"
         />
