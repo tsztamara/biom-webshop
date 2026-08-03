@@ -21,7 +21,7 @@
               <h3>
                 <a [routerLink]="['/termekek', item.productId]">{{ item.productName }}</a>
               </h3>
-              <p>{{ item.weightKg }} kg</p>
+              <p>{{ item.weightKg }} {{ item.unit ?? 'kg' }}</p>
             </div>
           </div>
 

@@ -118,7 +118,7 @@
                   [class.active]="variant.id === selectedVariantId()"
                   (click)="selectVariant(variant.id)"
                 >
-                  {{ variant.weightKg }} kg
+                  {{ getVariantPackageLabel(variant) }}
                 </button>
               }
             </div>
@@ -134,7 +134,11 @@
                 Nettó {{ netFromGross(variant.price) }} Ft · ÁFA (27%)
                 {{ vatFromGross(variant.price) }} Ft
               </div>
-              <div class="price-per-kg">{{ getPricePerKg(variant) }} Ft / kg</div>
+              @if ((variant.unit ?? 'kg') === 'kg') {
+                <div class="price-per-kg">{{ getPricePerKg(variant) }} Ft / kg</div>
+              } @else {
+                <div class="price-per-kg">{{ getUnitPriceLabel(variant) }}</div>
+              }
             } @else {
               <div class="price unavailable">Hamarosan elérhető</div>
             }

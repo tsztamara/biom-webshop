@@ -541,7 +541,7 @@
             <strong>
               <a [routerLink]="['/termekek', item.productId]">{{ item.productName }}</a>
             </strong>
-            <div>{{ item.weightKg }} kg × {{ item.quantity }}</div>
+            <div>{{ item.weightKg }} {{ item.unit ?? 'kg' }} × {{ item.quantity }}</div>
           </div>
 
           <div class="summary-price">

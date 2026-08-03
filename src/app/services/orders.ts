@@ -74,6 +74,7 @@ export interface CustomerOrderItem {
     id: number;
     sku: string;
     weightKg: string | number;
+    unit?: 'kg' | 'db';
     imageUrl?: string | null;
     product: {
       id: number;

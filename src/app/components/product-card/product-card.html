@@ -47,13 +47,17 @@
         <div>
           @if (variant.price > 0) {
             <strong>{{ variant.price }} Ft</strong>
-            <small>{{ pricePerKg }} Ft / kg</small>
+            @if (shouldShowPricePerKg) {
+              <small>{{ pricePerKg }} Ft / kg</small>
+            } @else {
+              <small>{{ getUnitPriceLabel(variant) }}</small>
+            }
           } @else {
             <strong class="coming-soon">Hamarosan</strong>
           }
         </div>
 
-        <span class="package-size">{{ variant.weightKg }} kg</span>
+        <span class="package-size">{{ getPackageLabel(variant) }}</span>
       </div>
     }
 

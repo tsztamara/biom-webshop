@@ -3,6 +3,7 @@ export interface ProductVariant {
   productId: number;
   sku: string;
   weightKg: string;
+  unit?: 'kg' | 'db';
   price: number;
   pricePerKg?: number;
   imageUrl: string | null;

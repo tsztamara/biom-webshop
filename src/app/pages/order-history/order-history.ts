@@ -77,6 +77,7 @@ export class OrderHistoryComponent implements OnInit {
         productId: item.variant.product.id,
         productName: item.variant.product.name,
         weightKg: String(item.variant.weightKg),
+        unit: item.variant.unit ?? 'kg',
         quantity: item.quantity,
         price: Number(item.unitPrice ?? 0),
         imageUrl: item.variant.imageUrl,

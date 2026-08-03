@@ -116,7 +116,7 @@
                       {{ item.productName }}
                     </a>
                   </strong>
-                  <small>{{ item.quantity }} × {{ item.weightKg }} kg</small>
+                  <small>{{ item.quantity }} × {{ item.weightKg }} {{ item.unit ?? 'kg' }}</small>
                 </div>
                 <b>{{ item.price * item.quantity }} Ft</b>
               </div>

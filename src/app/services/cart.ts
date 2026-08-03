@@ -80,6 +80,7 @@ export class CartService {
             productId: currentVariant.product.id,
             productName: currentVariant.product.name,
             weightKg: currentVariant.variant.weightKg,
+            unit: currentVariant.variant.unit ?? 'kg',
             price: currentVariant.variant.price,
             imageUrl,
           });

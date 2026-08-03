@@ -38,6 +38,7 @@ export class CartReminderService {
             productId: item.productId,
             productName: item.productName,
             weightKg: item.weightKg,
+            unit: item.unit ?? 'kg',
             quantity: item.quantity,
             price: item.price,
             imageUrl: item.imageUrl ?? null,

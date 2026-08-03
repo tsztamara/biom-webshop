@@ -5,6 +5,7 @@ export interface CartItem {
   productName: string;
 
   weightKg: string;
+  unit?: 'kg' | 'db';
 
   quantity: number;
 

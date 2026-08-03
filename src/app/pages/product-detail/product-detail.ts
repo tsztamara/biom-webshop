@@ -161,6 +161,7 @@ export class ProductDetailComponent implements OnInit {
       productId: product.id,
       productName: product.name,
       weightKg: variant.weightKg,
+      unit: variant.unit ?? 'kg',
       quantity: this.quantity,
       price: variant.price,
       imageUrl: this.getMainImageUrl(product),
@@ -175,6 +176,10 @@ export class ProductDetailComponent implements OnInit {
     await this.favorites.toggle(product);
   }
   getPricePerKg(variant: Product['variants'][number]): number {
+    if ((variant.unit ?? 'kg') !== 'kg') {
+      return 0;
+    }
+
     if (variant.pricePerKg !== undefined) {
       return variant.pricePerKg;
     }
@@ -184,6 +189,14 @@ export class ProductDetailComponent implements OnInit {
     }
 
     return Math.round(variant.price / Number(variant.weightKg));
+  }
+
+  getVariantPackageLabel(variant: Product['variants'][number]): string {
+    return `${variant.weightKg} ${variant.unit ?? 'kg'}`;
+  }
+
+  getUnitPriceLabel(variant: Product['variants'][number]): string {
+    return `${variant.price} Ft / ${variant.unit ?? 'kg'}`;
   }
 
   private setProductStructuredData(product: Product): void {

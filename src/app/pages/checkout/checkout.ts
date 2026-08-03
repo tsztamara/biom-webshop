@@ -295,7 +295,8 @@ export class CheckoutComponent implements OnInit {
         previousItem.quantity !== refreshedItem.quantity ||
         previousItem.price !== refreshedItem.price ||
         previousItem.productName !== refreshedItem.productName ||
-        previousItem.weightKg !== refreshedItem.weightKg
+        previousItem.weightKg !== refreshedItem.weightKg ||
+        previousItem.unit !== refreshedItem.unit
       );
     });
   }
@@ -402,6 +403,10 @@ export class CheckoutComponent implements OnInit {
 
   totalProductWeight = computed(() =>
     this.cartItems().reduce((sum, item) => {
+      if ((item.unit ?? 'kg') !== 'kg') {
+        return sum;
+      }
+
       const weight = Number(String(item.weightKg).replace(',', '.'));
       return Number.isFinite(weight) ? sum + weight * item.quantity : sum;
     }, 0),

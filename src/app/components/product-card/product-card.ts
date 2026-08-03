@@ -1,7 +1,7 @@
 import { Component, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-import { Product } from '../../models/product';
+import { Product, ProductVariant } from '../../models/product';
 import { CartService } from '../../services/cart';
 import { AuthService } from '../../services/auth';
 import { FavoritesService } from '../../services/favorites';
@@ -32,11 +32,23 @@ export class ProductCardComponent {
   get pricePerKg(): number {
     const variant = this.firstVariant;
 
-    if (!variant || !variant.weightKg || !variant.price) {
+    if (!variant || (variant.unit ?? 'kg') !== 'kg' || !variant.weightKg || !variant.price) {
       return 0;
     }
 
     return variant.pricePerKg ?? Math.round(variant.price / Number(variant.weightKg));
+  }
+
+  get shouldShowPricePerKg(): boolean {
+    return (this.firstVariant?.unit ?? 'kg') === 'kg' && this.pricePerKg > 0;
+  }
+
+  getPackageLabel(variant: ProductVariant): string {
+    return `${variant.weightKg} ${variant.unit ?? 'kg'}`;
+  }
+
+  getUnitPriceLabel(variant: ProductVariant): string {
+    return `${variant.price} Ft / ${variant.unit ?? 'kg'}`;
   }
 
   get isTemporarilyOutOfStock(): boolean {
@@ -53,6 +65,7 @@ export class ProductCardComponent {
       productId: product.id,
       productName: product.name,
       weightKg: variant.weightKg,
+      unit: variant.unit ?? 'kg',
       quantity: this.quantity,
       price: variant.price,
       imageUrl: this.primaryImageUrl,

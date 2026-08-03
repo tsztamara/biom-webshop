@@ -54,7 +54,10 @@
                       {{ item.variant.product.name }}
                     </a>
                   </strong>
-                  <small>{{ item.variant.weightKg }} kg × {{ item.quantity }}</small>
+                  <small>
+                    {{ item.variant.weightKg }} {{ item.variant.unit ?? 'kg' }} ×
+                    {{ item.quantity }}
+                  </small>
                 </div>
                 <span>{{ itemTotal(item) }} Ft</span>
               </div>
