@@ -38,6 +38,11 @@ export class ProductDetailComponent implements OnInit {
 
     this.productsService.getProductById(productId).subscribe({
       next: (product) => {
+        if (this.isHiddenProduct(product)) {
+          void this.router.navigate(['/termekek']);
+          return;
+        }
+
         this.product.set(product);
 
         const firstAvailableVariant = this.getAvailableVariants(product)[0];
@@ -161,7 +166,7 @@ export class ProductDetailComponent implements OnInit {
       productId: product.id,
       productName: product.name,
       weightKg: variant.weightKg,
-      unit: variant.unit ?? 'kg',
+      unit: this.getVariantUnit(variant, product),
       quantity: this.quantity,
       price: variant.price,
       imageUrl: this.getMainImageUrl(product),
@@ -176,7 +181,9 @@ export class ProductDetailComponent implements OnInit {
     await this.favorites.toggle(product);
   }
   getPricePerKg(variant: Product['variants'][number]): number {
-    if ((variant.unit ?? 'kg') !== 'kg') {
+    const product = this.product();
+
+    if ((product && this.getVariantUnit(variant, product) !== 'kg') || (!product && (variant.unit ?? 'kg') !== 'kg')) {
       return 0;
     }
 
@@ -192,11 +199,44 @@ export class ProductDetailComponent implements OnInit {
   }
 
   getVariantPackageLabel(variant: Product['variants'][number]): string {
-    return `${variant.weightKg} ${variant.unit ?? 'kg'}`;
+    const product = this.product();
+    const unit = product ? this.getVariantUnit(variant, product) : variant.unit ?? 'kg';
+
+    if (unit === 'db') {
+      return 'Egy méret';
+    }
+
+    return `${variant.weightKg} ${unit}`;
   }
 
   getUnitPriceLabel(variant: Product['variants'][number]): string {
-    return `${variant.price} Ft / ${variant.unit ?? 'kg'}`;
+    const product = this.product();
+    const unit = product ? this.getVariantUnit(variant, product) : variant.unit ?? 'kg';
+
+    return `${variant.price} Ft / ${unit}`;
+  }
+
+  isOtherProduct(product: Product): boolean {
+    const normalizedName = product.name.toLocaleLowerCase('hu-HU');
+
+    return product.category === 'OTHER' && !normalizedName.includes('liszt');
+  }
+
+  shouldShowFlourDetails(product: Product): boolean {
+    return !this.isOtherProduct(product);
+  }
+
+  private isHiddenProduct(product: Product): boolean {
+    const searchableName = product.name.toLocaleLowerCase('hu-HU');
+    return searchableName.includes('hajdina') || searchableName.includes('hajfinaliszt');
+  }
+
+  getVariantUnit(variant: Product['variants'][number], product: Product): 'kg' | 'db' {
+    if (this.isOtherProduct(product)) {
+      return 'db';
+    }
+
+    return 'kg';
   }
 
   private setProductStructuredData(product: Product): void {

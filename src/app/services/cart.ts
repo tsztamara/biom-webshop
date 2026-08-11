@@ -80,7 +80,7 @@ export class CartService {
             productId: currentVariant.product.id,
             productName: currentVariant.product.name,
             weightKg: currentVariant.variant.weightKg,
-            unit: currentVariant.variant.unit ?? 'kg',
+            unit: this.isOtherProduct(currentVariant.product) ? 'db' : 'kg',
             price: currentVariant.variant.price,
             imageUrl,
           });
@@ -117,6 +117,10 @@ export class CartService {
     }
 
     return [...items, item];
+  }
+
+  private isOtherProduct(product: { category?: string | null; name: string }): boolean {
+    return product.category === 'OTHER' && !product.name.toLocaleLowerCase('hu-HU').includes('liszt');
   }
 
   removeItem(variantId: number): void {

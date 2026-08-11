@@ -21,6 +21,7 @@ export class ProductsComponent implements OnInit {
     const groups = {
       bread: [] as Product[],
       bio: [] as Product[],
+      flour: [] as Product[],
       other: [] as Product[],
     };
 
@@ -44,10 +45,17 @@ export class ProductsComponent implements OnInit {
         products: groups.bio,
       },
       {
+        id: 'lisztek',
+        eyebrow: 'Sütéshez és főzéshez',
+        title: 'További lisztjeink',
+        description: 'Nem kenyérliszt kategóriájú lisztek, például pizzaliszt és más különleges lisztek.',
+        products: groups.flour,
+      },
+      {
         id: 'egyeb',
         eyebrow: 'Még több a malomból',
         title: 'Egyéb',
-        description: 'Kiegészítő termékek a tudatos, házi sütéshez és főzéshez.',
+        description: 'Kiegészítő termékek, ajándéktárgyak és nem liszt alapú termékek.',
         products: groups.other,
       },
     ];
@@ -61,7 +69,7 @@ export class ProductsComponent implements OnInit {
     );
     this.productsService.getProducts().subscribe({
       next: (products) => {
-        this.products.set(products);
+        this.products.set(products.filter((product) => !this.isHiddenProduct(product)));
       },
       error: (error) => {
         console.error('Hiba a termékek lekérésekor:', error);
@@ -73,7 +81,7 @@ export class ProductsComponent implements OnInit {
     smoothScrollToElement(sectionId);
   }
 
-  private getCategory(product: Product): 'bread' | 'bio' | 'other' {
+  private getCategory(product: Product): 'bread' | 'bio' | 'flour' | 'other' {
     if (product.category === 'BIO' || product.variants.some((variant) => variant.isBio)) {
       return 'bio';
     }
@@ -82,13 +90,24 @@ export class ProductsComponent implements OnInit {
       return 'bread';
     }
 
-    if (product.category === 'OTHER') {
-      return 'other';
+    if (product.category === 'FLOUR') {
+      return 'flour';
     }
 
-    const searchableName = product.name.toLocaleLowerCase('hu-HU');
-    const isFlour = searchableName.includes('liszt') || /(^|\s)bl\s*\d+/i.test(product.name);
+    if (this.isAdditionalFlourProduct(product)) {
+      return 'flour';
+    }
 
-    return isFlour ? 'bread' : 'other';
+    return 'other';
+  }
+
+  private isAdditionalFlourProduct(product: Product): boolean {
+    const searchableName = product.name.toLocaleLowerCase('hu-HU');
+    return searchableName.includes('pizzaliszt') || searchableName.includes('pizza liszt');
+  }
+
+  private isHiddenProduct(product: Product): boolean {
+    const searchableName = product.name.toLocaleLowerCase('hu-HU');
+    return searchableName.includes('hajdina') || searchableName.includes('hajfinaliszt');
   }
 }

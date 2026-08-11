@@ -81,6 +81,7 @@
           </button>
         </div>
 
+        @if (shouldShowFlourDetails(product)) {
         <div class="placeholder-box">
           <h2>Felhasználási javaslat</h2>
           <p>
@@ -89,6 +90,7 @@
             }}
           </p>
         </div>
+        }
 
         @if (isTemporarilyOutOfStock(product)) {
           <div class="temporary-stock-notice">
@@ -134,7 +136,7 @@
                 Nettó {{ netFromGross(variant.price) }} Ft · ÁFA (27%)
                 {{ vatFromGross(variant.price) }} Ft
               </div>
-              @if ((variant.unit ?? 'kg') === 'kg') {
+              @if (getVariantUnit(variant, product) === 'kg') {
                 <div class="price-per-kg">{{ getPricePerKg(variant) }} Ft / kg</div>
               } @else {
                 <div class="price-per-kg">{{ getUnitPriceLabel(variant) }}</div>
@@ -171,6 +173,7 @@
         </p>
       </section>
 
+      @if (shouldShowFlourDetails(product)) {
       <section class="product-detail-card allergen-card">
         <h2>Allergének</h2>
         <p>
@@ -190,6 +193,7 @@
         <h2>Tárolás</h2>
         <p>Napfénytől védve, száraz, hűvös helyen tartandó!</p>
       </section>
+      }
     </div>
 
     @if (isImageLightboxOpen()) {

@@ -69,6 +69,14 @@ export class OrderHistoryComponent implements OnInit {
     return Number(item.unitPrice ?? 0) * item.quantity;
   }
 
+  packageLabel(item: CustomerOrder['items'][number]): string {
+    if (this.isOtherProduct(item.variant.product)) {
+      return 'Egy méret';
+    }
+
+    return `${item.variant.weightKg} kg`;
+  }
+
   reorder(order: CustomerOrder): void {
     const cartItems = order.items
       .filter((item) => Number(item.unitPrice ?? 0) > 0)
@@ -77,7 +85,7 @@ export class OrderHistoryComponent implements OnInit {
         productId: item.variant.product.id,
         productName: item.variant.product.name,
         weightKg: String(item.variant.weightKg),
-        unit: item.variant.unit ?? 'kg',
+        unit: this.isOtherProduct(item.variant.product) ? ('db' as const) : ('kg' as const),
         quantity: item.quantity,
         price: Number(item.unitPrice ?? 0),
         imageUrl: item.variant.imageUrl,
@@ -101,5 +109,9 @@ export class OrderHistoryComponent implements OnInit {
       default:
         return status;
     }
+  }
+
+  private isOtherProduct(product: CustomerOrder['items'][number]['variant']['product']): boolean {
+    return product.category === 'OTHER' && !product.name.toLocaleLowerCase('hu-HU').includes('liszt');
   }
 }

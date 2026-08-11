@@ -28,7 +28,7 @@ export interface ProductImage {
 export interface Product {
   id: number;
   name: string;
-  category?: 'BREAD_FLOUR' | 'BIO' | 'OTHER' | null;
+  category?: 'BREAD_FLOUR' | 'BIO' | 'FLOUR' | 'OTHER' | null;
   description?: string | null;
   usageSuggestion?: string | null;
   allergens?: string | null;

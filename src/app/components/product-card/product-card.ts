@@ -32,7 +32,7 @@ export class ProductCardComponent {
   get pricePerKg(): number {
     const variant = this.firstVariant;
 
-    if (!variant || (variant.unit ?? 'kg') !== 'kg' || !variant.weightKg || !variant.price) {
+    if (!variant || this.getVariantUnit(variant) !== 'kg' || !variant.weightKg || !variant.price) {
       return 0;
     }
 
@@ -40,15 +40,19 @@ export class ProductCardComponent {
   }
 
   get shouldShowPricePerKg(): boolean {
-    return (this.firstVariant?.unit ?? 'kg') === 'kg' && this.pricePerKg > 0;
+    return Boolean(this.firstVariant) && this.getVariantUnit(this.firstVariant!) === 'kg' && this.pricePerKg > 0;
   }
 
   getPackageLabel(variant: ProductVariant): string {
-    return `${variant.weightKg} ${variant.unit ?? 'kg'}`;
+    if (this.getVariantUnit(variant) === 'db') {
+      return 'Egy méret';
+    }
+
+    return `${variant.weightKg} ${this.getVariantUnit(variant)}`;
   }
 
   getUnitPriceLabel(variant: ProductVariant): string {
-    return `${variant.price} Ft / ${variant.unit ?? 'kg'}`;
+    return `${variant.price} Ft / ${this.getVariantUnit(variant)}`;
   }
 
   get isTemporarilyOutOfStock(): boolean {
@@ -65,7 +69,7 @@ export class ProductCardComponent {
       productId: product.id,
       productName: product.name,
       weightKg: variant.weightKg,
-      unit: variant.unit ?? 'kg',
+      unit: this.getVariantUnit(variant),
       quantity: this.quantity,
       price: variant.price,
       imageUrl: this.primaryImageUrl,
@@ -78,5 +82,20 @@ export class ProductCardComponent {
       return;
     }
     await this.favorites.toggle(this.product());
+  }
+
+  private getVariantUnit(variant: ProductVariant): 'kg' | 'db' {
+    if (this.isOtherProduct()) {
+      return 'db';
+    }
+
+    return 'kg';
+  }
+
+  private isOtherProduct(): boolean {
+    const product = this.product();
+    const normalizedName = product.name.toLocaleLowerCase('hu-HU');
+
+    return product.category === 'OTHER' && !normalizedName.includes('liszt');
   }
 }

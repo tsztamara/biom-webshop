@@ -79,6 +79,7 @@ export interface CustomerOrderItem {
     product: {
       id: number;
       name: string;
+      category?: 'BREAD_FLOUR' | 'BIO' | 'FLOUR' | 'OTHER' | null;
       description?: string | null;
     };
   };

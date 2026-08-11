@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { CartService } from '../../services/cart';
+import { CartItem } from '../../models/cart-item';
 import {
   CheckoutService,
   CouponValidationResponse,
@@ -403,14 +404,22 @@ export class CheckoutComponent implements OnInit {
 
   totalProductWeight = computed(() =>
     this.cartItems().reduce((sum, item) => {
-      if ((item.unit ?? 'kg') !== 'kg') {
-        return sum;
-      }
-
       const weight = Number(String(item.weightKg).replace(',', '.'));
       return Number.isFinite(weight) ? sum + weight * item.quantity : sum;
     }, 0),
   );
+
+  packageLabel(item: CartItem): string {
+    if ((item.unit ?? 'kg') === 'db' && !this.isFlourItem(item)) {
+      return 'Egy méret';
+    }
+
+    return `${item.weightKg} kg`;
+  }
+
+  private isFlourItem(item: CartItem): boolean {
+    return item.productName.toLocaleLowerCase('hu-HU').includes('liszt');
+  }
 
   billableShippingWeight = computed(() => this.totalProductWeight());
 
