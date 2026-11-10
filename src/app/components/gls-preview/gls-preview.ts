@@ -46,7 +46,7 @@ interface GlsDirectoryItem {
           <button type="button" class="carrier-card" [class.selected]="homeCarrier() === 'gls'" (click)="selectHomeCarrier('gls')">
             <span class="carrier-logo gls-logo" aria-hidden="true">GLS</span>
             <span><strong>GLS házhozszállítás</strong><small>A kosár súlya alapján számolva</small></span>
-            <b>{{ formatPrice(mplHomePrice()) }}</b>
+            <b>{{ formatPrice(glsHomePrice()) }}</b>
           </button>
         </div>
           }
@@ -195,6 +195,7 @@ export class GlsPreviewComponent implements AfterViewInit, AfterViewChecked, OnD
   };
   readonly shippingWeightKg = input(0);
   readonly mplHomePrice = input<number | null>(null);
+  readonly glsHomePrice = input<number | null>(null);
   readonly billingZipCode = input('');
   readonly billingCity = input('');
   readonly billingAddress = input('');
@@ -436,7 +437,8 @@ export class GlsPreviewComponent implements AfterViewInit, AfterViewChecked, OnD
   formatPrice(value: number | null): string { return value === null || !Number.isFinite(value) ? 'Díj egyeztetés alatt' : value === 0 ? 'Ingyenes' : value.toLocaleString('hu-HU') + ' Ft'; }
 
   pickupPrice(type: PickupPoint['type']): number {
-    const isLocker = type === 'CS' || type === 'parcel-locker';
+    if (type === 'CS' || type === 'PP' || type === 'PM') return 1500;
+    const isLocker = type === 'parcel-locker';
     return isLocker
       ? (this.shippingWeightKg() <= 5 ? 1800 : 2400)
       : (this.shippingWeightKg() <= 5 ? 1900 : 2500);

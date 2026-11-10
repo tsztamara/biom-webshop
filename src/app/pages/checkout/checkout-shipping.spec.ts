@@ -66,7 +66,7 @@ describe('Checkout shipping restrictions', () => {
         latitude: 46.05, longitude: 18.23,
       });
       expect(component.packageCount()).toBe(2);
-      expect(component.shippingCost()).toBe(type === 'CS' ? 4800 : 5000);
+      expect(component.shippingCost()).toBe(3000);
       expect(component.packageLimitWarning()).toContain('2 csomagban');
     }
     component.cartItems.set([item('5', 6)]);
@@ -80,8 +80,10 @@ describe('Checkout shipping restrictions', () => {
   });
 
   it.each([
-    ['mpl', '2', 2800], ['gls', '2', 2800],
-    ['mpl', '27', 4400], ['gls', '27', 4400],
+    ['mpl', '2', 1950], ['gls', '2', 2800],
+    ['mpl', '19', 4100], ['gls', '19', 3850],
+    ['mpl', '27', 4100], ['gls', '27', 4400],
+    ['mpl', '28', 4100], ['gls', '28', 8800],
   ] as const)('passes the displayed %s home-delivery price at %s kg to SimplePay', async (carrier, weight, expected) => {
     items.set([item(weight)]);
     component.cartItems.set(items());
@@ -104,7 +106,7 @@ describe('Checkout shipping restrictions', () => {
   });
 
   it('uses the supplied home-delivery weight bands', () => {
-    component.setShippingMethod('home-delivery');
+    component.onShippingSelection({ category: 'home-delivery', carrier: 'gls' });
     for (const [weight, expected] of [
       ['3', 2800],
       ['9', 3300],
@@ -116,6 +118,31 @@ describe('Checkout shipping restrictions', () => {
       component.cartItems.set([item(weight)]);
       expect(component.homeDeliveryShippingCost()).toBe(expected);
     }
+  });
+
+  it('restores the original MPL weight bands independently of GLS', () => {
+    component.onShippingSelection({ category: 'home-delivery', carrier: 'mpl' });
+    for (const [weight, expected] of [
+      ['2', 1950], ['2.01', 2200], ['5', 2200], ['5.01', 2250],
+      ['10', 2250], ['10.01', 2350], ['15', 2350], ['15.01', 2450],
+      ['18', 2450], ['18.01', 4100], ['19', 4100], ['27', 4100], ['30', 4100],
+    ] as const) {
+      component.cartItems.set([item(weight)]);
+      expect(component.homeDeliveryShippingCost()).toBe(expected);
+    }
+  });
+
+  it('updates the summary on carrier changes and quotes each full delivery independently', () => {
+    component.cartItems.set([item('28')]);
+    expect(component.homeDeliveryShippingTotal('mpl')).toBe(4100);
+    expect(component.homeDeliveryShippingTotal('gls')).toBe(8800);
+    component.onShippingSelection({ category: 'home-delivery', carrier: 'gls' });
+    expect(component.shippingCost()).toBe(8800);
+    expect(component.packageCount()).toBe(2);
+    component.onShippingSelection({ category: 'home-delivery', carrier: 'mpl' });
+    expect(component.shippingCost()).toBe(4100);
+    expect(component.packageCount()).toBe(1);
+    expect(component.homeDeliveryShippingTotal('gls')).toBe(8800);
   });
 
   it('keeps a postal selection when a 25 kg package appears', () => {

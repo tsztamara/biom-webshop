@@ -2,6 +2,8 @@
 
 Közös kiadási ág: `release/all-features-20261110`. A GLS, workshopok és a többi fejlesztés együtt szerepelnek a [teljes kiadásban](../release-all-features-20261110.md). Az alábbi felmérési rész a fejlesztés kezdeti állapotát is dokumentálja.
 
+A jelenlegi díjszámítást a [v6 kiadás](../release-carrier-tariffs-20261110.md) rögzíti: az MPL eredeti díjai és a GLS új díjtáblája külön működnek. Az alábbi 2800–4400 Ft-os házhozszállítási és 1800–2500 Ft-os pontdíjak a GLS-re vonatkoznak. Az MPL házhoz 18 kg felett 4100 Ft/csomag, pont/automata/posta 1500 Ft/csomag; az eredeti MPL házhozszállítási határ 30 kg, a GLS-é 27 kg.
+
 ## Elkészült frontend
 
 `npm start` fejlesztői konfigurációban (alapból 4200-as port; ebben a munkamenetben 4207) a pénztár három fő opciót mutat: házhozszállítás, átvételi pont és személyes átvétel. Házhozszállításnál külön választható az MPL és a GLS; a képernyőn a megadott súlysávok szerinti díj jelenik meg. A személyes átvétel meglévő működése változatlan.

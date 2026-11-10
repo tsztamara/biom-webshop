@@ -127,7 +127,8 @@
         @if (glsPreviewEnabled) {
           <app-gls-preview
             [shippingWeightKg]="billableShippingWeight()"
-            [mplHomePrice]="homeDeliveryShippingCost()"
+            [mplHomePrice]="homeDeliveryShippingTotal('mpl')"
+            [glsHomePrice]="homeDeliveryShippingTotal('gls')"
             [billingZipCode]="checkoutForm.controls.zipCode.value ?? ''"
             [billingCity]="checkoutForm.controls.city.value ?? ''"
             [billingAddress]="checkoutForm.controls.address.value ?? ''"

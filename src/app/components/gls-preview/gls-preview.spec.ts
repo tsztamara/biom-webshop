@@ -50,4 +50,27 @@ describe('GLS shipping picker', () => {
     component.selectHomeCarrier('mpl');
     expect(component.homeCarrier()).toBe('mpl');
   });
+
+  it('shows the distinct MPL and GLS quotes without replacing them on selection', () => {
+    const fixture = TestBed.createComponent(GlsPreviewComponent);
+    fixture.componentRef.setInput('mplHomePrice', 4100);
+    fixture.componentRef.setInput('glsHomePrice', 3850);
+    fixture.detectChanges();
+    const cards = () => [...fixture.nativeElement.querySelectorAll('.carrier-card')].map((card: any) => card.textContent);
+    expect(cards()[0]).toContain('4100 Ft');
+    expect(cards()[1]).toContain('3850 Ft');
+    fixture.componentInstance.selectHomeCarrier('gls');
+    fixture.detectChanges();
+    expect(cards()[0]).toContain('4100 Ft');
+    expect(cards()[1]).toContain('3850 Ft');
+  });
+
+  it('uses the original MPL point prices and the separate GLS point prices', () => {
+    const fixture = TestBed.createComponent(GlsPreviewComponent);
+    fixture.componentRef.setInput('shippingWeightKg', 19);
+    const component = fixture.componentInstance;
+    for (const type of ['CS', 'PP', 'PM'] as const) expect(component.pickupPrice(type)).toBe(1500);
+    expect(component.pickupPrice('parcel-locker')).toBe(2400);
+    expect(component.pickupPrice('parcel-shop')).toBe(2500);
+  });
 });

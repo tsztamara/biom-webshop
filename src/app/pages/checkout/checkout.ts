@@ -447,7 +447,7 @@ export class CheckoutComponent implements OnInit {
   maxWeightPerPackage = computed(() => {
     switch (this.selectedShippingMethod()) {
       case 'home-delivery':
-        return 27;
+        return this.glsshippingCarrier() === 'mpl' ? 30 : 27;
 
       case 'parcel-locker':
       case 'post-office':
@@ -742,8 +742,17 @@ export class CheckoutComponent implements OnInit {
     );
     simplePayDataTransferControl.updateValueAndValidity({ emitEvent: false });
   }
-  homeDeliveryShippingCost(): number {
+  homeDeliveryShippingCost(carrier: PickupPointProvider = this.glsshippingCarrier()): number {
     const weight = this.billableShippingWeight();
+
+    if (carrier === 'mpl') {
+      if (weight <= 2) return 1950;
+      if (weight <= 5) return 2200;
+      if (weight <= 10) return 2250;
+      if (weight <= 15) return 2350;
+      if (weight <= 18) return 2450;
+      return 4100;
+    }
 
     if (weight <= 3) {
       return 2800;
@@ -768,7 +777,16 @@ export class CheckoutComponent implements OnInit {
     return 4400;
   }
 
+  homeDeliveryShippingTotal(carrier: PickupPointProvider): number {
+    const limit = carrier === 'mpl' ? 30 : 27;
+    const packages = Math.max(1, Math.ceil(this.billableShippingWeight() / limit));
+    return this.homeDeliveryShippingCost(carrier) * packages;
+  }
+
   private pickupShippingCostPerPackage(): number {
+    const carrier = this.selectedPickupPoint()?.provider ?? this.glsshippingCarrier();
+    if (carrier === 'mpl') return 1500;
+
     const weight = this.billableShippingWeight();
     const selectedType = this.selectedPickupPoint()?.type ?? this.selectedMplPoint()?.type;
     const isLocker = selectedType === 'CS' || selectedType === 'parcel-locker';

@@ -1,5 +1,8 @@
 # Egyesített kiadás – 2026. november 10.
 
+Ez a v5 összevonás történeti leírása. Az MPL és GLS szétválasztott díjait
+a [v6 javítás](release-carrier-tariffs-20261110.md) tartalmazza; kiadáshoz azt használd.
+
 Kiadási ág: `release/all-features-20261110`.
 
 ## Források és az ágak összevetése
