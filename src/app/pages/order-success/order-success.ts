@@ -1,3 +1,4 @@
+import { MetaPixelService } from '../../services/meta-pixel';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { SeoService } from '../../services/seo';
@@ -14,6 +15,7 @@ export class OrderSuccessComponent {
   simplePayTransactionId = signal(sessionStorage.getItem('lastSimplePayTransactionId'));
   paymentInterrupted = signal(false);
   paymentFailed = signal(false);
+  private readonly pixel = inject(MetaPixelService);
   private readonly cartService = inject(CartService);
   private readonly seo = inject(SeoService);
   private readonly route = inject(ActivatedRoute);
@@ -48,6 +50,7 @@ export class OrderSuccessComponent {
     }
 
     if (this.isSuccessfulSimplePayReturn(simplePayData)) {
+      this.pixel.completeCardOrder();
       this.cartService.clearCart();
     }
 

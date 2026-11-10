@@ -61,11 +61,12 @@
             formControlName="phoneNumber"
             autocomplete="tel"
             inputmode="tel"
+            placeholder="+36 30 123 4567"
           />
           @if (
             checkoutForm.controls.phoneNumber.touched && checkoutForm.controls.phoneNumber.invalid
           ) {
-            <small class="field-error">Adj meg egy érvényes telefonszámot.</small>
+            <small class="field-error">Adj meg egy érvényes magyar telefonszámot (+36 vagy 06 előhívóval).</small>
           }
         </div>
 
@@ -123,7 +124,20 @@
 
       <div class="selection-section">
         <h2>Szállítás</h2>
+        @if (glsPreviewEnabled) {
+          <app-gls-preview
+            [shippingWeightKg]="billableShippingWeight()"
+            [mplHomePrice]="homeDeliveryShippingCost()"
+            [billingZipCode]="checkoutForm.controls.zipCode.value ?? ''"
+            [billingCity]="checkoutForm.controls.city.value ?? ''"
+            [billingAddress]="checkoutForm.controls.address.value ?? ''"
+            (activeChange)="glsPreviewActive.set($event)"
+            (selectionChange)="onShippingSelection($event)"
+            (pointChange)="onPickupPointChange($event)"
+          />
+        }
 
+        @if (!glsPreviewEnabled && !glsPreviewActive()) {
         <label class="choice-card" [class.selected]="selectedShippingMethod() === 'pickup'">
           <input
             type="radio"
@@ -142,7 +156,7 @@
             formControlName="shippingMethod"
             (change)="setShippingMethod('parcel-locker')"
           />
-          <span><strong>MPL automata / csomagpont</strong><small>Maximum 20 kg/csomag</small></span>
+          <span><strong>MPL automata / csomagpont</strong><small>Maximum 30 kg/csomag</small></span>
           <b>{{ shippingMethodCostLabel('parcel-locker') }}</b>
         </label>
 
@@ -153,7 +167,7 @@
             formControlName="shippingMethod"
             (change)="setShippingMethod('post-office')"
           />
-          <span><strong>Postán maradó</strong><small>Maximum 25 kg/csomag</small></span>
+          <span><strong>Postán maradó</strong><small>Maximum 30 kg/csomag</small></span>
           <b>{{ shippingMethodCostLabel('post-office') }}</b>
         </label>
 
@@ -308,6 +322,7 @@
           <span><strong>Házhozszállítás</strong><small>Kézbesítés a megadott címre</small></span>
           <b>{{ shippingMethodCostLabel('home-delivery') }}</b>
         </label>
+        }
       </div>
 
       @if (selectedShippingMethod() === 'home-delivery') {
@@ -521,7 +536,7 @@
       <button
         type="submit"
         class="submit-button desktop-submit-button"
-        [disabled]="isSubmitting() || checkoutForm.invalid"
+        [disabled]="shippingSelectionMissing() || isSubmitting() || checkoutForm.invalid"
       >
         {{ isSubmitting() ? 'Rendelés küldése...' : 'Rendelés leadása' }}
       </button>
@@ -643,7 +658,7 @@
         type="submit"
         form="checkout-form"
         class="submit-button"
-        [disabled]="isSubmitting() || checkoutForm.invalid"
+        [disabled]="shippingSelectionMissing() || isSubmitting() || checkoutForm.invalid"
       >
         {{ isSubmitting() ? 'Rendelés küldése...' : 'Rendelés leadása' }}
       </button>

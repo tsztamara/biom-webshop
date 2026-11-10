@@ -1,7 +1,7 @@
 .checkout-page {
-  max-width: 900px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 4rem 1.5rem;
+  padding: 3rem 1.5rem 4rem;
 }
 
 .checkout-page h1 {
@@ -155,6 +155,11 @@
 .choice-card:hover {
   border-color: #c8a24a;
 }
+.choice-card.disabled-shipping {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .choice-card.selected {
   border-color: #c8a24a;
   background: #fffdf6;
@@ -239,8 +244,8 @@
 
 .checkout-layout {
   display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1.55fr) minmax(360px, 0.95fr);
+  gap: 2.5rem;
 }
 
 .order-summary {

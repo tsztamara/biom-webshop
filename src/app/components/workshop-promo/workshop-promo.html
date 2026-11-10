@@ -1,0 +1,10 @@
+<dialog #dialog aria-labelledby="workshop-promo-title" aria-describedby="workshop-promo-description">
+  <button class="close" type="button" aria-label="A workshopajánló bezárása" (click)="close()">×</button>
+  <div class="content">
+    <h2 id="workshop-promo-title"><span class="title-line">Újdonság a BIOM-nál:</span><br /><em>workshopok!</em></h2>
+    <p class="lead">Most együtt is süthetünk!</p>
+    <p id="workshop-promo-description">Gyere el hozzánk Bólyba, ismerkedj meg a kovászos kenyér- és pizzasütés fortélyaival, és vigyél haza új tudást, élményeket és egy kis inspirációt a következő sütéshez.</p>
+    <a class="primary" routerLink="/workshopok" (click)="close()">Megnézem a workshopokat</a>
+    <button class="later" type="button" (click)="close()">Most nem</button>
+  </div>
+</dialog>

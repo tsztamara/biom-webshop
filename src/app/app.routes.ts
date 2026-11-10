@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { GLS_PREVIEW_ENABLED, WORKSHOPS_ENABLED } from './features';
 
 import { CheckoutComponent } from './pages/checkout/checkout';
 import { HomeComponent } from './pages/home/home';
@@ -18,8 +19,16 @@ import { ResetPasswordComponent } from './pages/reset-password/reset-password';
 import { Cookies } from './pages/cookies/cookies';
 import { DeliveryMethodsComponent } from './pages/delivery-methods/delivery-methods';
 import { PaymentMethodsComponent } from './pages/payment-methods/payment-methods';
+import { KenyerlelkeComponent } from './pages/kenyerlelke/kenyerlelke';
+import { KenyerlelkeRulesComponent } from './pages/kenyerlelke-rules/kenyerlelke-rules';
 
 export const routes: Routes = [
+  ...(GLS_PREVIEW_ENABLED ? [{ path: 'gls-elonezet', loadComponent: () => import('./components/gls-preview/gls-preview').then(m => m.GlsPreviewComponent) }] : []),
+  ...(WORKSHOPS_ENABLED
+    ? [{ path: 'workshop-ajandekkartya', loadComponent: () => import('./pages/gift-cards/gift-cards').then(m => m.GiftCardsComponent) }, { path: 'workshopok', loadComponent: () => import('./pages/workshops/workshops').then(m => m.WorkshopsComponent) }]
+    : [{ path: 'workshopok', redirectTo: '', pathMatch: 'full' as const }]),
+  { path: 'kenyerlelke', component: KenyerlelkeComponent },
+  { path: 'kenyerlelke/jatekszabalyzat', component: KenyerlelkeRulesComponent },
   {
     path: 'termekek',
     component: ProductsComponent,

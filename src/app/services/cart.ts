@@ -1,3 +1,4 @@
+import { MetaPixelService } from './meta-pixel';
 import { Injectable, inject, signal } from '@angular/core';
 import { map, Observable, tap } from 'rxjs';
 
@@ -9,6 +10,7 @@ import { ProductsService } from './products';
   providedIn: 'root',
 })
 export class CartService {
+  private readonly pixel = inject(MetaPixelService);
   private readonly cartReminder = inject(CartReminderService);
   private readonly productsService = inject(ProductsService);
   private readonly storageKey = 'biom-cart';
@@ -26,6 +28,7 @@ export class CartService {
 
     this.saveToStorage();
     this.syncReminderState();
+    this.pixel.trackCart('AddToCart', [item]);
     this.showNotification(`${item.productName} a kosárba került.`);
   }
 
@@ -38,6 +41,7 @@ export class CartService {
 
     this.saveToStorage();
     this.syncReminderState();
+    this.pixel.trackCart('AddToCart', itemsToAdd);
     this.showNotification(notificationMessage);
   }
 

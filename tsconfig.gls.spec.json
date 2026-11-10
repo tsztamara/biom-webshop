@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.spec.json",
+  "include": [
+    "src/app/components/gls-preview/gls-preview.spec.ts",
+    "src/app/pages/checkout/checkout-shipping.spec.ts",
+    "src/**/*.d.ts"
+  ]
+}

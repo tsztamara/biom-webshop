@@ -30,7 +30,7 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.scss"]
+            "styles": ["src/styles.scss", "node_modules/maplibre-gl/dist/maplibre-gl.css"]
           },
           "configurations": {
             "production": {
@@ -49,6 +49,7 @@
               "outputHashing": "all"
             },
             "development": {
+              "fileReplacements": [{ "replace": "src/app/features.ts", "with": "src/app/features.development.ts" }],
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true

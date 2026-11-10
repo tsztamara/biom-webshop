@@ -54,7 +54,7 @@
   cursor: pointer;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1000px) {
   .navbar {
     position: sticky;
     flex-direction: row;
@@ -350,7 +350,7 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1000px) {
   .account-menu {
     display: grid;
     justify-items: center;

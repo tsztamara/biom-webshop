@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.spec.json",
+  "include": [
+    "src/app/pages/workshops/workshops.spec.ts",
+    "src/app/pages/gift-cards/gift-cards.spec.ts",
+    "src/app/pages/checkout/checkout-shipping.spec.ts",
+    "src/app/pages/checkout/checkout-pixel.spec.ts",
+    "src/app/components/gls-preview/gls-preview.spec.ts",
+    "src/app/services/meta-pixel.spec.ts",
+    "src/**/*.d.ts"
+  ]
+}

@@ -20,6 +20,10 @@
       Kapcsolat
     </button>
 
+    @if (workshopsEnabled) {
+      <a routerLink="/workshopok" (click)="closeMenu()">Workshopok</a>
+    }
+
     <div class="account-menu">
       <button
         type="button"

@@ -1,5 +1,6 @@
 import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { WORKSHOPS_ENABLED } from '../../features';
 import { CartService } from '../../services/cart';
 import { CartItem } from '../../models/cart-item';
 import { AuthService } from '../../services/auth';
@@ -13,6 +14,7 @@ import { smoothScrollToElement } from '../../utils/smooth-scroll';
   styleUrl: './navbar.scss',
 })
 export class NavbarComponent {
+  readonly workshopsEnabled = WORKSHOPS_ENABLED;
   private readonly cartService = inject(CartService);
   private readonly router = inject(Router);
   readonly auth = inject(AuthService);

@@ -6,9 +6,25 @@ import { Observable } from 'rxjs';
 import { CartItem } from '../models/cart-item';
 
 export interface MplPoint {
+  provider?: 'mpl';
   id: string;
   name: string;
   type: 'CS' | 'PP' | 'PM';
+  typeLabel: string;
+  zipCode: string;
+  city: string;
+  address: string;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export type PickupPointProvider = 'mpl' | 'gls';
+
+export interface PickupPoint {
+  provider: PickupPointProvider;
+  id: string;
+  name: string;
+  type: 'CS' | 'PP' | 'PM' | 'parcel-shop' | 'parcel-locker';
   typeLabel: string;
   zipCode: string;
   city: string;
@@ -31,6 +47,7 @@ export interface CheckoutEmailPayload {
   note?: string;
 
   shippingMethod: string;
+  shippingCarrier?: PickupPointProvider;
   paymentMethod: string;
   couponCode?: string;
   discountAmount?: number;
@@ -53,6 +70,8 @@ export interface CheckoutEmailPayload {
     point?: MplPoint;
   };
 
+  pickupPoint?: PickupPoint;
+
   items: CartItem[];
 
   subtotal: number;
@@ -70,6 +89,7 @@ export interface CouponValidationResponse {
   eligibleSubtotal: number;
   productId: number | null;
   productName: string | null;
+  customerEmail?: string | null;
 }
 
 export interface SimplePayStartResponse {
@@ -118,9 +138,14 @@ export class CheckoutService {
     });
   }
 
-  validateCoupon(code: string, items: CartItem[]): Observable<CouponValidationResponse> {
+  validateCoupon(
+    code: string,
+    items: CartItem[],
+    email?: string,
+  ): Observable<CouponValidationResponse> {
     return this.http.post<CouponValidationResponse>(`${this.apiBaseUrl}/coupons/validate`, {
       code,
+      customerEmail: email?.trim() || undefined,
       items: items.map((item) => ({
         variantId: item.variantId,
         productId: item.productId,

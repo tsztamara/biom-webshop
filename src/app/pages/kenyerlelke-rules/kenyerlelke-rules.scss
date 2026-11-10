@@ -1,0 +1,70 @@
+:host {
+  display: block;
+  background: #faf8f4;
+  color: #352f25;
+}
+.rules-page {
+  max-width: 900px;
+  margin: auto;
+  padding: 5rem 1.5rem 7rem;
+  font:
+    1.02rem/1.75 'Segoe UI',
+    sans-serif;
+}
+.back {
+  display: inline-block;
+  margin-bottom: 3rem;
+  color: #574323;
+  font-weight: 750;
+}
+.eyebrow {
+  color: #a66d19;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 800;
+  font-size: 0.75rem;
+}
+.rules-page h1 {
+  font:
+    500 clamp(2.4rem, 6vw, 4.8rem)/1 Georgia,
+    serif;
+  color: #574323;
+  letter-spacing: -0.04em;
+  margin: 0.8rem 0 2.5rem;
+}
+.notice {
+  background: #fff8d9;
+  border-left: 4px solid #c99528;
+  padding: 1rem 1.25rem;
+  margin-bottom: 3rem;
+}
+.rules-page section {
+  padding: 2rem 0;
+  border-top: 1px solid #c9bd97;
+}
+.rules-page h2 {
+  font:
+    500 1.65rem Georgia,
+    serif;
+  color: #574323;
+  margin-bottom: 0.75rem;
+}
+.rules-page p + p {
+  margin-top: 0.8rem;
+}
+.rules-page ul,
+.rules-page ol {
+  margin: 0.8rem 0 1rem;
+  padding-left: 1.5rem;
+}
+.rules-page li + li {
+  margin-top: 0.35rem;
+}
+.rules-page a {
+  color: #574323;
+  font-weight: 700;
+}
+.updated {
+  margin-top: 2rem;
+  font-weight: 700;
+}

@@ -1,0 +1,55 @@
+<main class="gift-page">
+  <a routerLink="/workshopok">Vissza a workshopokhoz</a>
+  <header><p class="eyebrow">BIOM · Ajándékkártya</p><h1>Ajándékozz közös sütést!</h1><p>Egy élmény, amit a megajándékozott választ ki. Az ajándékkártya bármely elérhető BIOM workshopra felhasználható.</p></header>
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (info()) { <section class="notice" role="status"><p>{{ info() }}</p></section> }
+  @if (reference() && !result()?.success && result()?.paymentStatus !== 'AWAITING_TRANSFER') { <div class="actions"><button [disabled]="busy()" (click)="check()">Állapot ellenőrzése</button><button [disabled]="busy()" (click)="pay()">Fizetés folytatása</button></div> }
+  @if (loading()) { <p>Betöltés…</p> }
+  @if (!reference()) {
+    <div class="products">@for (product of products(); track product.id) { <button class="gift-product" type="button" (click)="select(product)">@if (product.imageUrl) { <img class="gift-product-image" [src]="product.imageUrl" alt="" loading="lazy" /> }<span>{{ product.title }}</span><strong>{{ product.amountHuf.toLocaleString('hu-HU') }} Ft</strong><small>Érvényes {{ product.validityMonths }} hónapig a fizetéstől</small></button> }</div>
+    @if (!loading() && !products().length) { <p>Jelenleg nincs megvásárolható ajándékkártya.</p> }
+    @if (products().length) {
+      <section class="purchase" id="gift-purchase"><h2>Ajándékkártya vásárlása</h2><p>A kártyát kérheted a saját vagy közvetlenül a megajándékozott e-mail-címére. A vásárlási visszaigazolást te kapod. Igény esetén nyomtatott kártyát is küldünk, ingyenes postázással. A vásárlás nem foglal workshop-férőhelyet.</p>
+      <form [formGroup]="form" (ngSubmit)="submit()"><fieldset [disabled]="busy()">
+        <label for="gift-product">Érték *</label><select id="gift-product" formControlName="productId"><option value="">Válassz ajándékkártyát</option>@for (p of products(); track p.id) { <option [value]="p.id">{{ p.amountHuf.toLocaleString('hu-HU') }} Ft · {{ p.validityMonths }} hónap</option> }</select>
+<label for="gift-name">Teljes név *</label><input id="gift-name" type="text" formControlName="name" autocomplete="name" maxlength="100" [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid" />
+<label for="gift-email">E-mail-cím *</label><input id="gift-email" type="email" formControlName="email" autocomplete="email" maxlength="150" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" />
+<label for="gift-phoneNumber">Telefonszám *</label><input id="gift-phoneNumber" type="tel" formControlName="phoneNumber" autocomplete="tel" maxlength="30" [attr.aria-invalid]="form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid" />
+<label for="gift-billingZipCode">Számlázási irányítószám *</label><input id="gift-billingZipCode" type="text" formControlName="billingZipCode" autocomplete="billing postal-code" maxlength="20" [attr.aria-invalid]="form.controls.billingZipCode.touched && form.controls.billingZipCode.invalid" />
+<label for="gift-billingCity">Számlázási település *</label><input id="gift-billingCity" type="text" formControlName="billingCity" autocomplete="billing address-level2" maxlength="100" [attr.aria-invalid]="form.controls.billingCity.touched && form.controls.billingCity.invalid" />
+<label for="gift-billingAddress">Számlázási utca, házszám *</label><input id="gift-billingAddress" type="text" formControlName="billingAddress" autocomplete="billing street-address" maxlength="190" [attr.aria-invalid]="form.controls.billingAddress.touched && form.controls.billingAddress.invalid" />
+        <label for="gift-recipient">Megajándékozott neve (nem kötelező)</label><input id="gift-recipient" formControlName="recipientName" maxlength="100" />
+        <label for="gift-recipient-email">Megajándékozott e-mail-címe (nem kötelező)</label>
+        <input id="gift-recipient-email" type="email" formControlName="recipientEmail" maxlength="150" aria-describedby="gift-recipient-email-help" [attr.aria-invalid]="form.controls.recipientEmail.touched && form.controls.recipientEmail.invalid" />
+        <small id="gift-recipient-email-help">Ha megadod, a fizetés beérkezése után közvetlenül ide küldjük az ajándékkártyát. Ha meglepetésnek szánod és később adnád át, hagyd üresen: ekkor a saját e-mail-címedre érkezik.</small>
+        @if (form.controls.recipientEmail.touched && form.controls.recipientEmail.invalid) { <small class="error">Adj meg egy érvényes e-mail-címet, vagy hagyd üresen a mezőt.</small> }
+        <label for="gift-message">Személyes üzenet (nem kötelező)</label><textarea id="gift-message" formControlName="message" maxlength="500" rows="3"></textarea>
+<h3>Kézbesítés</h3>
+<label class="check"><input type="radio" formControlName="deliveryMethod" value="email" (change)="deliveryChanged()" /> E-mailben</label>
+<label class="check"><input type="radio" formControlName="deliveryMethod" value="post" (change)="deliveryChanged()" /> E-mailben és nyomtatva, ingyenes postázással</label>
+@if (form.controls.deliveryMethod.value === 'post') {
+  <section class="postal-address" aria-labelledby="gift-postal-title"><h3 id="gift-postal-title">Szállítási cím</h3>
+  <p>A nyomtatott kártyát a befizetés beérkezése után postázzuk. A postázás díja 0 Ft. Az e-mailben és postán kapott kártyán ugyanaz a kód és közös egyenleg szerepel.</p>
+  <button type="button" class="copy-address" (click)="copyBillingAddress()">Számlázási adatok másolása</button>
+  <label for="gift-shippingName">Címzett neve *</label><input id="gift-shippingName" formControlName="shippingName" autocomplete="shipping name" maxlength="100" [attr.aria-invalid]="form.controls.shippingName.touched && form.controls.shippingName.invalid" />
+  @if (form.controls.shippingName.touched && form.controls.shippingName.invalid) { <small class="error">Add meg ezt az adatot a postázáshoz.</small> }
+  <label for="gift-shippingCountry">Ország *</label><input id="gift-shippingCountry" formControlName="shippingCountry" autocomplete="shipping country-name" maxlength="100" [attr.aria-invalid]="form.controls.shippingCountry.touched && form.controls.shippingCountry.invalid" />
+  @if (form.controls.shippingCountry.touched && form.controls.shippingCountry.invalid) { <small class="error">Add meg ezt az adatot a postázáshoz.</small> }
+  <label for="gift-shippingZipCode">Irányítószám *</label><input id="gift-shippingZipCode" formControlName="shippingZipCode" autocomplete="shipping postal-code" maxlength="20" [attr.aria-invalid]="form.controls.shippingZipCode.touched && form.controls.shippingZipCode.invalid" />
+  @if (form.controls.shippingZipCode.touched && form.controls.shippingZipCode.invalid) { <small class="error">Add meg ezt az adatot a postázáshoz.</small> }
+  <label for="gift-shippingCity">Település *</label><input id="gift-shippingCity" formControlName="shippingCity" autocomplete="shipping address-level2" maxlength="100" [attr.aria-invalid]="form.controls.shippingCity.touched && form.controls.shippingCity.invalid" />
+  @if (form.controls.shippingCity.touched && form.controls.shippingCity.invalid) { <small class="error">Add meg ezt az adatot a postázáshoz.</small> }
+  <label for="gift-shippingAddress">Utca, házszám *</label><input id="gift-shippingAddress" formControlName="shippingAddress" autocomplete="shipping street-address" maxlength="190" [attr.aria-invalid]="form.controls.shippingAddress.touched && form.controls.shippingAddress.invalid" />
+  @if (form.controls.shippingAddress.touched && form.controls.shippingAddress.invalid) { <small class="error">Add meg ezt az adatot a postázáshoz.</small> }
+  </section>
+}
+        <h3>Fizetés</h3><p>Bankkártyával a SimplePay oldalán, vagy átutalással fizethetsz. Átutalásnál az ajándékkártyát csak az összeg beérkezésének ellenőrzése után küldjük el e-mailben.</p><label class="check"><input type="radio" formControlName="paymentMethod" value="bank-transfer" (change)="paymentChanged()" /> Átutalás</label><label class="check"><input type="radio" formControlName="paymentMethod" value="card" [attr.disabled]="!cardEnabled() ? '' : null" (change)="paymentChanged()" /> Bankkártya – SimplePay</label>
+        @if (form.controls.paymentMethod.value === 'card') { <label class="check"><input type="checkbox" formControlName="simplePayConsent" /><span>Tudomásul veszem, hogy Schmidt Norbert (7754 Bóly, Ybl Miklós utca 9.) a megadott e-mail-címemet a SimplePay Zrt. részére átadja a fizetés lebonyolításához. Az adatfeldolgozás részletei a <a href="https://simplepay.hu/adatkezelesi-tajekoztatok/" target="_blank" rel="noopener">SimplePay adatkezelési tájékoztatójában</a> olvashatók. *</span></label> }
+        <label class="check"><input type="checkbox" formControlName="consent" /><span>Megismertem az <a routerLink="/adatkezeles" target="_blank">adatkezelési tájékoztatót</a>, és hozzájárulok az adataim kezeléséhez a vásárlás kapcsán. *</span></label>
+        <p>A kártya a fizetés beérkezése után aktiválódik. A megmaradt egyenleg az érvényességi időn belül további workshopra használható; a különbözet átutalással vagy bankkártyával rendezhető.</p>
+        <button type="submit">{{ busy() ? 'Feldolgozás…' : 'Ajándékkártya megrendelése' }}</button>
+      </fieldset></form></section>
+    }
+  }
+</main>
+<dialog #successDialog (close)="cleanUrl()" aria-labelledby="gift-success-title"><h2 id="gift-success-title">{{ result()?.success ? 'Sikeres vásárlás!' : 'Rendelésedet rögzítettük!' }}</h2><p>{{ info() }}</p><p>{{ result()?.success ? 'A kártyát a vásárláskor megadott kézbesítési e-mail-címre küldjük.' : 'Az ajándékkártyát a befizetés beérkezése után küldjük el.' }}</p><button type="button" autofocus (click)="close()">Rendben</button></dialog>

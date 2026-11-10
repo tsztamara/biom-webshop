@@ -1,0 +1,146 @@
+<div class="campaign-page">
+  <header class="campaign-header">
+    <a routerLink="/" aria-label="Biom Malom főoldal"
+      ><img src="/logo2-nav.png" alt="Biom Köves Bio Malom"
+    /></a>
+    <a class="rules-link" routerLink="/kenyerlelke/jatekszabalyzat">Játékszabályzat</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Biom Malom nyereményjáték</p>
+        <h1>A nyeremény,<br />amiből kenyér lesz.</h1>
+        <h2>Nyerj egy komplett Biom Malom lisztcsomagot!</h2>
+        <p class="lead">Szereted a jó kenyeret, a kovászos sütést vagy a házi pizzát?</p>
+        <p>
+          Most egy helyen megnyerheted a Biom Köves Bio Malom kedvenc lisztjeiből összeállított
+          ajándékcsomagot.
+        </p>
+
+        <div class="steps" aria-label="A részvétel lépései">
+          <div><b>1</b><span>Add meg az adataidat</span></div>
+          <div><b>2</b><span>Regisztrálj a játékra</span></div>
+          <div><b>3</b><span>Iratkozz fel a Biom hírlevelére</span></div>
+        </div>
+        <button class="primary-button" type="button" (click)="scrollToForm()">Játszom!</button>
+      </div>
+
+      <div class="prize-visual" aria-label="Biom Malom lisztcsomag">
+        <span class="sun"></span>
+        <img class="flour flour-one" src="/products/bio_1.jpg" alt="Biom Bio100 liszt" />
+        <img class="flour flour-two" src="/products/kenyer_1.jpg" alt="Biom kenyérliszt" />
+        <img
+          class="flour flour-three"
+          src="/products/premium_1.jpg"
+          alt="Biom prémium kenyérliszt"
+        />
+        <p><strong>10 kg liszt</strong></p>
+      </div>
+    </section>
+
+    <section class="prize section-wrap">
+      <div>
+        <p class="eyebrow">A csomag</p>
+        <h2>Mit nyerhetsz?</h2>
+        <h3>Egy komplett Biom Malom ajándékcsomagot</h3>
+        <p class="large">10 kg liszt és további Biom meglepetés.</p>
+        <p>A csomagban:</p>
+        <div class="tags">
+          <span>Bio100</span><span>Kenyérliszt</span><span>Prémium kenyérliszt</span
+          ><span>SIMA</span><span>Bánkuti kenyérliszt</span><span>Biom vászontáska</span>
+        </div>
+        <p class="value">A nyeremény összértéke: <strong>10 250 Ft</strong></p>
+      </div>
+      <figure class="prize-photo">
+        <img
+          src="/kenyerlelke-nyeremeny.jpg"
+          alt="Biom lisztek búzakalászok között"
+          loading="lazy"
+        />
+      </figure>
+    </section>
+
+    <section class="entry-section" id="jelentkezes">
+      <div class="entry-intro">
+        <p class="eyebrow">Ne maradj le</p>
+        <h2>Jelentkezz a játékra!</h2>
+        <p>A játékban való részvétel ingyenes. Vásárlás nem szükséges.</p>
+        <div class="draw-date">
+          <span>Mikor sorsolunk?</span><strong>2026.08.23.</strong
+          ><small>A nyertest e-mailben értesítjük.</small>
+        </div>
+      </div>
+
+      @if (success()) {
+        <div class="success-card" role="status">
+          <span aria-hidden="true">✓</span>
+          <h3>Sikeres jelentkezés!</h3>
+          <p>Köszönjük, hogy velünk játszol. Sok szerencsét kívánunk!</p>
+        </div>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <label for="giveaway-first-name">Keresztnév</label>
+          <input
+            id="giveaway-first-name"
+            type="text"
+            formControlName="firstName"
+            autocomplete="given-name"
+          />
+          @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
+            <small class="field-error">Kérjük, add meg a keresztneved.</small>
+          }
+
+          <label for="giveaway-email">E-mail-cím</label>
+          <input id="giveaway-email" type="email" formControlName="email" autocomplete="email" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="field-error">Kérjük, adj meg egy érvényes e-mail-címet.</small>
+          }
+
+          <label class="check-row">
+            <input type="checkbox" formControlName="rulesAccepted" />
+            <span
+              >Elfogadom a
+              <a routerLink="/kenyerlelke/jatekszabalyzat" target="_blank"
+                >nyereményjáték szabályzatát</a
+              >
+              és tudomásul veszem az
+              <a routerLink="/adatkezeles" target="_blank">adatkezelési tájékoztatót</a>.</span
+            >
+          </label>
+          @if (form.controls.rulesAccepted.touched && form.controls.rulesAccepted.invalid) {
+            <small class="field-error">A részvételhez ezt el kell fogadnod.</small>
+          }
+
+          <label class="check-row newsletter-required">
+            <input type="checkbox" formControlName="newsletterConsent" />
+            <span
+              >Feliratkozom a Biom hírlevelére, és szeretnék újdonságokról, receptekről, termékekről
+              és ajánlatokról e-mailt kapni. Tudomásul veszem, hogy a feliratkozás a játékban való
+              részvétel feltétele.</span
+            >
+          </label>
+          @if (form.controls.newsletterConsent.touched && form.controls.newsletterConsent.invalid) {
+            <small class="field-error">A részvételhez a hírlevél-feliratkozás szükséges.</small>
+          }
+
+          @if (error()) {
+            <p class="submit-error" role="alert">{{ error() }}</p>
+          }
+          <button class="primary-button" type="submit" [disabled]="isSubmitting()">
+            {{ isSubmitting() ? 'Küldés…' : 'Játszom a nyereményért!' }}
+          </button>
+          <p class="form-note">
+            A részletes feltételeket a
+            <a routerLink="/kenyerlelke/jatekszabalyzat">Hivatalos játékszabályzatban</a> találod.
+          </p>
+        </form>
+      }
+    </section>
+  </main>
+
+  <footer>
+    <img src="/logo_feher.png" alt="Biom Köves Bio Malom" />
+    <a routerLink="/adatkezeles">Adatkezelés</a>
+  </footer>
+</div>

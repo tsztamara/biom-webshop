@@ -1,3 +1,6 @@
+import { MetaPixelService } from '../../services/meta-pixel';
+import { GLS_PREVIEW_ENABLED } from '../../features';
+import { GlsPreviewComponent } from '../../components/gls-preview/gls-preview';
 import { Component, computed, inject, OnInit, signal, ChangeDetectorRef } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -8,22 +11,28 @@ import {
   CheckoutService,
   CouponValidationResponse,
   MplPoint,
+  PickupPoint,
+  PickupPointProvider,
   SimplePayStartResponse,
 } from '../../services/checkout';
+import { ShippingSelection } from '../../components/gls-preview/gls-preview';
 import { Router, RouterLink } from '@angular/router';
 import { SeoService } from '../../services/seo';
 import { AuthService } from '../../services/auth';
 import { netFromGross, vatFromGross } from '../../utils/vat';
 import { NewsletterService } from '../../services/newsletter';
-import { phoneNumberValidator } from '../../utils/phone-validator';
+import { hungarianPhoneNumberValidator } from '../../utils/phone-validator';
 
 @Component({
   selector: 'app-checkout',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, GlsPreviewComponent],
   templateUrl: './checkout.html',
   styleUrl: './checkout.scss',
 })
 export class CheckoutComponent implements OnInit {
+  readonly glsPreviewEnabled = GLS_PREVIEW_ENABLED;
+  readonly glsPreviewActive = signal(false);
+  private readonly pixel = inject(MetaPixelService);
   private readonly fb = inject(FormBuilder);
   readonly cartService = inject(CartService);
   private readonly checkoutService = inject(CheckoutService);
@@ -39,6 +48,7 @@ export class CheckoutComponent implements OnInit {
   submitError = signal('');
   mplPoints = signal<MplPoint[]>([]);
   selectedMplPoint = signal<MplPoint | null>(null);
+  selectedPickupPoint = signal<PickupPoint | null>(null);
   mplPointType = signal<'all' | 'locker' | 'point'>('all');
   isSearchingMplPoints = signal(false);
   mplSearchError = signal('');
@@ -65,6 +75,7 @@ export class CheckoutComponent implements OnInit {
       await this.router.navigate(['/kosar']);
       return;
     }
+    this.pixel.trackCart('InitiateCheckout', this.cartService.items());
     try {
       const refreshedItems = await firstValueFrom(this.cartService.refreshPrices());
       this.cartItems.set([...refreshedItems]);
@@ -91,7 +102,7 @@ export class CheckoutComponent implements OnInit {
   checkoutForm = this.fb.group({
     customerName: ['', Validators.required],
     customerEmail: ['', [Validators.required, Validators.email]],
-    phoneNumber: ['', [Validators.required, phoneNumberValidator]],
+    phoneNumber: ['', [Validators.required, hungarianPhoneNumberValidator]],
     taxNumber: ['', [Validators.maxLength(13), Validators.pattern(/^[0-9]{8}-?[0-9]-?[0-9]{2}$/)]],
 
     zipCode: ['', Validators.required],
@@ -138,6 +149,10 @@ export class CheckoutComponent implements OnInit {
   }
 
   async submit(): Promise<void> {
+    if (this.shippingSelectionMissing()) {
+      this.submitError.set('A folytatáshoz válassz egy átvételi pontot a térképen.');
+      return;
+    }
     if (this.checkoutForm.invalid) {
       this.checkoutForm.markAllAsTouched();
       return;
@@ -231,6 +246,9 @@ export class CheckoutComponent implements OnInit {
             }
           : undefined,
 
+      pickupPoint: this.selectedPickupPoint() ?? undefined,
+      shippingCarrier: this.glsshippingCarrier(),
+
       items: cartItems,
 
       subtotal: this.total(),
@@ -254,9 +272,12 @@ export class CheckoutComponent implements OnInit {
             sessionStorage.setItem('lastSimplePayTransactionId', String(response.transactionId));
           }
 
+          this.pixel.rememberCardOrder(response.orderNumber, payload.total);
           window.location.href = response.paymentUrl;
           return;
         }
+
+        this.pixel.purchase(response.orderNumber, payload.total);
 
         if (formValue.subscribeNewsletter) {
           this.subscribeToNewsletter(formValue.customerEmail ?? '');
@@ -384,7 +405,7 @@ export class CheckoutComponent implements OnInit {
 
       case 'parcel-locker':
       case 'post-office':
-        return 1500;
+        return this.pickupShippingCostPerPackage();
 
       case 'home-delivery':
         return this.homeDeliveryShippingCost();
@@ -426,13 +447,11 @@ export class CheckoutComponent implements OnInit {
   maxWeightPerPackage = computed(() => {
     switch (this.selectedShippingMethod()) {
       case 'home-delivery':
-        return 30;
+        return 27;
 
       case 'parcel-locker':
-        return 20;
-
       case 'post-office':
-        return 25;
+        return 30;
 
       default:
         return null;
@@ -490,6 +509,7 @@ export class CheckoutComponent implements OnInit {
   );
 
   setShippingMethod(method: 'pickup' | 'parcel-locker' | 'post-office' | 'home-delivery'): void {
+    this.checkoutForm.controls.shippingMethod.setValue(method);
     this.selectedShippingMethod.set(method);
     if (method !== 'parcel-locker' && method !== 'post-office') {
       this.clearSelectedMplPoint();
@@ -504,6 +524,63 @@ export class CheckoutComponent implements OnInit {
     this.updateConditionalValidators();
   }
 
+  glsshippingCarrier = computed<PickupPointProvider>(() => this.glsPreviewActive() ? 'gls' : 'mpl');
+
+  readonly shippingSelectionMissing = computed(() =>
+    this.glsPreviewEnabled && this.selectedShippingMethod() === 'parcel-locker' && !this.selectedPickupPoint(),
+  );
+
+  onShippingSelection(selection: ShippingSelection): void {
+    if (selection.category === 'personal-pickup') {
+      this.setShippingMethod('pickup');
+      this.glsPreviewActive.set(false);
+      return;
+    }
+
+    if (selection.category === 'home-delivery') {
+      this.setShippingMethod('home-delivery');
+      this.glsPreviewActive.set(selection.carrier === 'gls');
+      return;
+    }
+
+    // A pickup-point category needs a concrete point before the order can be sent.
+    this.setShippingMethod('parcel-locker');
+    this.glsPreviewActive.set(selection.carrier === 'gls');
+  }
+
+  onPickupPointChange(point: PickupPoint | null): void {
+    this.selectedPickupPoint.set(point);
+    if (!point) {
+      this.clearSelectedMplPoint();
+      return;
+    }
+
+    if (point.provider === 'mpl' && (point.type === 'CS' || point.type === 'PP' || point.type === 'PM')) {
+      const mplPoint: MplPoint = {
+        id: point.id,
+        name: point.name,
+        type: point.type,
+        typeLabel: point.typeLabel,
+        zipCode: point.zipCode,
+        city: point.city,
+        address: point.address,
+        latitude: point.latitude,
+        longitude: point.longitude,
+      };
+      this.selectedMplPoint.set(mplPoint);
+      this.checkoutForm.controls.selectedParcelLocker.setValue(point.id);
+      this.checkoutForm.controls.selectedParcelLocker.markAsTouched();
+      this.setShippingMethod(point.type === 'PM' ? 'post-office' : 'parcel-locker');
+      this.glsPreviewActive.set(false);
+    } else {
+      this.clearSelectedMplPoint();
+      this.checkoutForm.controls.selectedParcelLocker.setValue(point.id);
+      this.checkoutForm.controls.selectedParcelLocker.markAsTouched();
+      this.setShippingMethod('parcel-locker');
+      this.glsPreviewActive.set(true);
+    }
+  }
+
   shippingMethodCost(method: 'pickup' | 'parcel-locker' | 'post-office' | 'home-delivery'): number {
     const multiplier = method === this.selectedShippingMethod() ? this.packageCount() : 1;
 
@@ -513,7 +590,7 @@ export class CheckoutComponent implements OnInit {
 
       case 'parcel-locker':
       case 'post-office':
-        return 1500 * multiplier;
+        return this.pickupShippingCostPerPackage() * multiplier;
 
       case 'home-delivery':
         return this.homeDeliveryShippingCost() * multiplier;
@@ -542,7 +619,8 @@ export class CheckoutComponent implements OnInit {
     this.couponError.set('');
     this.couponMessage.set('');
 
-    this.checkoutService.validateCoupon(code, this.cartItems()).subscribe({
+    const email = this.checkoutForm.controls.customerEmail.value?.trim() ?? '';
+    this.checkoutService.validateCoupon(code, this.cartItems(), email).subscribe({
       next: (coupon) => {
         this.appliedCoupon.set(coupon);
         this.checkoutForm.controls.couponCode.setValue(coupon.code);
@@ -607,6 +685,7 @@ export class CheckoutComponent implements OnInit {
 
   selectMplPoint(point: MplPoint): void {
     this.selectedMplPoint.set(point);
+    this.selectedPickupPoint.set({ ...point, provider: 'mpl' });
     this.checkoutForm.controls.selectedParcelLocker.setValue(point.id);
     this.checkoutForm.controls.selectedParcelLocker.markAsTouched();
   }
@@ -663,30 +742,42 @@ export class CheckoutComponent implements OnInit {
     );
     simplePayDataTransferControl.updateValueAndValidity({ emitEvent: false });
   }
-  private homeDeliveryShippingCost(): number {
+  homeDeliveryShippingCost(): number {
     const weight = this.billableShippingWeight();
 
-    if (weight <= 2) {
-      return 1950;
+    if (weight <= 3) {
+      return 2800;
     }
 
-    if (weight <= 5) {
-      return 2200;
+    if (weight <= 9) {
+      return 3300;
     }
 
-    if (weight <= 10) {
-      return 2250;
+    if (weight <= 14) {
+      return 3600;
     }
 
-    if (weight <= 15) {
-      return 2350;
+    if (weight <= 19) {
+      return 3850;
     }
 
-    if (weight <= 18) {
-      return 2450;
+    if (weight <= 24) {
+      return 4100;
     }
 
-    return 4100;
+    return 4400;
+  }
+
+  private pickupShippingCostPerPackage(): number {
+    const weight = this.billableShippingWeight();
+    const selectedType = this.selectedPickupPoint()?.type ?? this.selectedMplPoint()?.type;
+    const isLocker = selectedType === 'CS' || selectedType === 'parcel-locker';
+
+    if (isLocker) {
+      return weight <= 5 ? 1800 : 2400;
+    }
+
+    return weight <= 5 ? 1900 : 2500;
   }
 
   private codPaymentFeeForAmount(amount: number): number {

@@ -1,0 +1,179 @@
+<div class="workshops-page">
+  <nav class="breadcrumb" aria-label="Morzsamenü"><a routerLink="/">Főoldal</a><span aria-hidden="true">/</span><span aria-current="page">Workshopok</span></nav>
+  <header class="hero">
+    <img class="hero-image" src="/workshop-hero-ingredients.png" alt="" width="1254" height="1254" fetchpriority="high" />
+    <div class="hero-copy">
+    <p class="eyebrow">BIOM · Workshopok</p>
+    <h1>Találkozzunk<br />egy workshopon!</h1>
+    <p class="intro">Fedezd fel aktuális workshopjainkat, válaszd ki a neked tetsző alkalmat, és jelentkezz az alábbi űrlapon.</p>
+    </div>
+  </header>
+
+  @if (paymentMessage()) {
+    <section class="payment-status" aria-live="polite">
+      <h2>Workshopfizetés</h2><p>{{ paymentMessage() }}</p>
+      @if (paymentReference()) {
+        <button type="button" [disabled]="checkingPayment() || submitting()" (click)="checkPayment()">Fizetés állapotának ellenőrzése</button>
+        <button type="button" [disabled]="checkingPayment() || submitting()" (click)="continuePayment()">{{ retryAvailable() ? 'Fizetés újraindítása' : 'Fizetés folytatása' }}</button>
+      }
+    </section>
+  }
+
+  @if (hasGiftProducts()) { <p class="gift-link"><a routerLink="/workshop-ajandekkartya">Ajándékozz workshopélményt – ajándékkártyák</a></p> }
+
+  <section class="events" aria-labelledby="events-title">
+    <p class="eyebrow">Következő alkalmak</p>
+    <h2 id="events-title">Aktuális workshopok</h2>
+    @if (error() && !available().length) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (loading()) {
+      <p role="status">Workshopok betöltése…</p>
+    } @else if (loadError()) {
+      <div class="empty-state"><h3>Kovászos kenyérsütő workshop</h3><p role="alert">Az aktuális alkalmakat most nem sikerült betölteni.</p><button type="button" (click)="load()">Újrapróbálom</button></div>
+    } @else if (workshops().length) {
+      <div class="event-grid">
+        @for (workshop of workshops(); track workshop.id) {
+          <article class="event-card" [class.has-image]="workshop.imageUrl">
+            @if (isFull(workshop)) {
+              <span class="registration-badge">Betelt</span>
+            } @else if (isOpen(workshop)) {
+              <span class="registration-badge">Jelentkezés nyitva</span>
+            }
+            @if (workshop.imageUrl) {
+              <div class="event-image"><img [src]="workshop.imageUrl" alt="" loading="lazy" /></div>
+            }
+            <div class="event-content">
+            <p class="eyebrow">{{ dateLabel(workshop) }}</p>
+            <h3>{{ workshop.title }}</h3>
+            <p class="card-summary">{{ workshop.shortDescription || workshop.description }}</p>
+            <p class="deadline"><strong>Jelentkezési határidő:</strong> {{ deadlineLabel(workshop) }}</p>
+            <div class="event-details">
+            <dl><div><dt>Helyszín</dt><dd>{{ workshop.location || 'Hamarosan' }}</dd></div><div><dt>Részvételi díj</dt><dd>{{ priceLabel(workshop) }}</dd></div></dl>
+            <div class="card-actions">
+            <button class="details-button" type="button" [attr.aria-label]="'Részletek: ' + workshop.title" aria-haspopup="dialog" (click)="openDetails(workshop)">Részletek</button>
+            @if (isOpen(workshop)) {
+              <button class="register-button" type="button" [disabled]="submitting()" aria-controls="workshop-registration" [attr.aria-label]="'Jelentkezem: ' + workshop.title" (click)="selectWorkshop(workshop)">Jelentkezem</button>
+            }
+            </div>
+            </div>
+            @if (!isOpen(workshop) && !isFull(workshop)) {
+              <p class="status">{{ workshop.startsAt && workshop.registrationOpen ? 'A jelentkezés lezárult' : 'Jelentkezés jelenleg nem elérhető' }}</p>
+            }
+            </div>
+          </article>
+        }
+      </div>
+      @if (available().length) {
+      <section id="workshop-registration" class="registration" aria-labelledby="registration-title">
+        <h2 id="registration-title" tabindex="-1">Jelentkezés</h2>
+        <p>Válaszd ki az alkalmat, és add meg az elérhetőségeidet. Sikeres jelentkezés után e-mailben elküldjük a workshop részleteit.</p>
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <fieldset [disabled]="submitting()">
+            <legend class="sr-only">Jelentkezési adatok</legend>
+            <label for="workshop">Workshop *</label>
+            <select id="workshop" formControlName="workshopId" (change)="onWorkshopChange()" [attr.aria-invalid]="form.controls.workshopId.touched && form.controls.workshopId.invalid">
+              <option value="">Válassz egy alkalmat</option>
+              @for (workshop of available(); track workshop.id) { <option [value]="workshop.id">{{ workshop.title }} – {{ dateLabel(workshop) }}</option> }
+            </select>
+            @if (form.controls.workshopId.touched && form.controls.workshopId.invalid) { <small class="error">Válassz egy workshopot.</small> }
+            <label for="workshop-name">Teljes név *</label>
+            <input id="workshop-name" formControlName="name" autocomplete="name" maxlength="100" [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid" />
+            @if (form.controls.name.touched && form.controls.name.invalid) { <small class="error">Add meg a neved.</small> }
+            <label for="workshop-email">E-mail-cím *</label>
+            <input id="workshop-email" type="email" formControlName="email" autocomplete="email" maxlength="150" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" />
+            @if (form.controls.email.touched && form.controls.email.invalid) { <small class="error">Adj meg egy érvényes e-mail-címet.</small> }
+            <label for="workshop-phone">Telefonszám *</label>
+            <input id="workshop-phone" type="tel" formControlName="phoneNumber" autocomplete="tel" maxlength="30" [attr.aria-invalid]="form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid" />
+            @if (form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid) { <small class="error">Adj meg egy érvényes telefonszámot.</small> }
+            <h3 class="form-subheading">Számlázási cím</h3>
+            <label for="workshop-zip">Irányítószám *</label>
+            <input id="workshop-zip" formControlName="billingZipCode" autocomplete="billing postal-code" maxlength="20" [attr.aria-invalid]="form.controls.billingZipCode.touched && form.controls.billingZipCode.invalid" />
+            @if (form.controls.billingZipCode.touched && form.controls.billingZipCode.invalid) { <small class="error">Add meg az irányítószámot.</small> }
+            <label for="workshop-city">Település *</label>
+            <input id="workshop-city" formControlName="billingCity" autocomplete="billing address-level2" maxlength="100" [attr.aria-invalid]="form.controls.billingCity.touched && form.controls.billingCity.invalid" />
+            @if (form.controls.billingCity.touched && form.controls.billingCity.invalid) { <small class="error">Add meg a települést.</small> }
+            <label for="workshop-address">Utca, házszám *</label>
+            <input id="workshop-address" formControlName="billingAddress" autocomplete="billing street-address" maxlength="190" [attr.aria-invalid]="form.controls.billingAddress.touched && form.controls.billingAddress.invalid" />
+            @if (form.controls.billingAddress.touched && form.controls.billingAddress.invalid) { <small class="error">Add meg a számlázási címet.</small> }
+            <h3 class="form-subheading">Ajándékkártya</h3>
+            <label for="workshop-gift-code">Ajándékkártyakód (ha van)</label>
+            <input id="workshop-gift-code" formControlName="giftCardCode" maxlength="80" autocomplete="off" (input)="resetGift()" />
+            <button type="button" [disabled]="checkingGift() || submitting()" (click)="checkGift()">{{ checkingGift() ? 'Ellenőrzés…' : 'Ajándékkártya ellenőrzése' }}</button>
+            @if (giftPreview(); as gift) {
+              <p class="payment-note" role="status">Ajándékkártyából: <strong>{{ gift.appliedHuf.toLocaleString('hu-HU') }} Ft</strong><br />Külön fizetendő: <strong>{{ gift.dueHuf.toLocaleString('hu-HU') }} Ft</strong><br />Megmaradó egyenleg: {{ (gift.balanceHuf - gift.appliedHuf).toLocaleString('hu-HU') }} Ft</p>
+              <p>A jelentkezéskor lekötjük az összeget. Megszakadt bankkártyás fizetésnél a jelentkezésed fizetését folytathatod; lemondás és az összeg visszaadása ügyében írj nekünk.</p>
+            }
+            @if (giftPreview()?.dueHuf !== 0) {
+            <h3 class="form-subheading">{{ giftPreview() ? 'A különbözet fizetési módja' : 'Fizetési mód' }}</h3>
+            <label class="payment-choice"><input type="radio" formControlName="paymentMethod" value="bank-transfer" (change)="paymentChanged()" /><span><strong>Átutalás</strong><small>Az utaláshoz szükséges adatokkal hamarosan jelentkezünk.</small></span></label>
+            <label class="payment-choice" [class.unavailable]="!cardEnabled()"><input type="radio" formControlName="paymentMethod" value="card" [attr.disabled]="!cardEnabled() ? '' : null" (change)="paymentChanged()" /><span><strong>Bankkártya – SimplePay</strong><small>{{ cardEnabled() ? 'Átirányítunk a SimplePay biztonságos fizetési oldalára.' : 'A bankkártyás fizetés jelenleg nem elérhető.' }}</small></span></label>
+            @if (selectedPayment() === 'card') {
+              <label class="consent"><input type="checkbox" formControlName="simplePayConsent" /><span>Tudomásul veszem, hogy Schmidt Norbert (7754 Bóly, Ybl Miklós utca 9.) adatkezelő a biomliszt.hu oldalon megadott e-mail-címemet átadja a SimplePay Zrt. adatfeldolgozó részére a fizetés lebonyolításához. Az adatfeldolgozás jellege és célja a <a href="https://simplepay.hu/adatkezelesi-tajekoztatok/" target="_blank" rel="noopener">SimplePay adatkezelési tájékoztatójában</a> olvasható. *</span></label>
+              @if (form.controls.simplePayConsent.touched && form.controls.simplePayConsent.invalid) { <small class="error">Fogadd el az adattovábbítási nyilatkozatot.</small> }
+            }
+            }
+            <label class="consent"><input type="checkbox" formControlName="consent" /><span>Megismertem az <a routerLink="/adatkezeles" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>, és hozzájárulok az adataim kezeléséhez a jelentkezésem kapcsán. *</span></label>
+            @if (form.controls.consent.touched && form.controls.consent.invalid) { <small class="error">A jelentkezéshez szükséges a hozzájárulásod.</small> }
+            <button type="submit" [disabled]="submitting() || checkingGift()">{{ submitting() ? 'Feldolgozás…' : giftPreview()?.dueHuf === 0 ? 'Jelentkezés ajándékkártyával' : selectedPayment() === 'card' ? 'Jelentkezés és bankkártyás fizetés' : 'Jelentkezem' }}</button>
+          </fieldset>
+          @if (success()) { <p class="success" role="status">A jelentkezésed sikeres! A workshop részleteit e-mailben elküldjük.</p> }
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        </form>
+      </section>
+      }
+    } @else {
+      <div class="empty-state">
+        <span class="status">Hamarosan</span>
+        <h3>Kovászos kenyérsütő workshop</h3>
+        <p>Jelenleg nincs meghirdetett workshopunk. A részletek és a jelentkezés ezen az oldalon lesznek elérhetők, amint megnyitjuk a következő alkalmakat.</p>
+        <a href="mailto:webshop@biomliszt.hu">Kérdésed van? Írj nekünk <span aria-hidden="true">↗</span></a>
+      </div>
+    }
+  </section>
+</div>
+
+<dialog #detailsDialog class="details-dialog" aria-labelledby="workshop-details-title">
+  <button class="details-close" type="button" aria-label="Részletek bezárása" autofocus (click)="closeDetails()">×</button>
+  @if (detailsWorkshop(); as workshop) {
+    <div class="details-body">
+      <p class="eyebrow">BIOM · Workshopok</p>
+      <h2 id="workshop-details-title">{{ workshop.title }}</h2>
+      <div class="details-overview" [class.has-image]="workshop.imageUrl">
+      @if (workshop.imageUrl) { <img class="details-image" [src]="workshop.imageUrl" alt="" /> }
+      <dl class="details-facts">
+        <div><dt>Időpont</dt><dd>{{ dateLabel(workshop) }}</dd></div>
+        <div><dt>Helyszín</dt><dd>{{ workshop.location || 'Hamarosan' }}</dd></div>
+        <div><dt>Részvételi díj</dt><dd>{{ priceLabel(workshop) }}</dd></div>
+        <div><dt>Jelentkezési határidő</dt><dd>{{ deadlineLabel(workshop) }}</dd></div>
+      </dl>
+      </div>
+      <div class="full-description">
+        @for (block of descriptionBlocks(); track $index) {
+          @if (block.list) {
+            <ul>@for (line of block.lines; track $index) { <li>{{ line }}</li> }</ul>
+          } @else { <p>{{ block.lines.join('\n') }}</p> }
+        }
+      </div>
+    </div>
+    <div class="details-actions">
+      @if (isOpen(workshop)) {
+        <button type="button" [disabled]="submitting()" (click)="registerFromDetails()">Jelentkezem</button>
+      } @else { <p role="status">{{ isFull(workshop) ? 'Betelt' : 'Erre az alkalomra jelenleg nem lehet jelentkezni.' }}</p> }
+    </div>
+  }
+</dialog>
+
+<dialog #successDialog class="success-dialog" aria-labelledby="workshop-success-title" (close)="onSuccessClosed()">
+  <div class="dialog-content">
+    <p class="eyebrow">BIOM · Workshopok</p>
+    <h2 id="workshop-success-title">Sikeres jelentkezés!</h2>
+    @if (result(); as registration) {
+      <h3>{{ registration.workshop?.title }}</h3>
+      @if (registration.giftCardAmountHuf) { <p>Ajándékkártyából felhasználva: {{ registration.giftCardAmountHuf.toLocaleString('hu-HU') }} Ft. Külön fizetendő / fizetett összeg: {{ registration.amountHuf?.toLocaleString('hu-HU') }} Ft.</p> }
+      <p>Köszönjük a jelentkezésedet! A workshop részleteit e-mailben elküldjük.</p>
+      @if (registration.paymentMethod === 'bank-transfer' && registration.paymentStatus !== 'PAID') { <p class="payment-note">Hamarosan jelentkezünk az utaláshoz szükséges adatokkal.</p> }
+      @if (registration.paymentStatus === 'PAID') { <p class="payment-note">A részvételi díjat kifizetted, további fizetési teendőd nincs.</p> }
+      @if (registration.paymentStatus === 'FREE') { <p class="payment-note">A workshopon való részvétel ingyenes.</p> }
+    }
+    <button type="button" autofocus (click)="closeSuccess()">Rendben</button>
+  </div>
+</dialog>
