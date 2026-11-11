@@ -1,0 +1,573 @@
+--- a/src/mail/mail.service.ts
++++ b/src/mail/mail.service.ts
+@@ -4,6 +4,30 @@
+ /* eslint-disable @typescript-eslint/no-unused-vars */
+ import { Injectable } from '@nestjs/common';
+ import nodemailer from 'nodemailer';
++
++interface OrderEmailPoint {
++  provider?: string;
++  id?: string;
++  name: string;
++  type?: string;
++  typeLabel?: string;
++  zipCode: string;
++  city: string;
++  address: string;
++}
++
++interface OrderEmailShipping {
++  shippingMethod?: string;
++  shippingCarrier?: string;
++  billingAddress?: { zipCode: string; city: string; address: string };
++  shippingAddress?: { zipCode: string; city: string; address: string };
++  pickupPoint?: OrderEmailPoint;
++  parcelLocker?: {
++    search?: string;
++    selected?: string;
++    point?: OrderEmailPoint;
++  };
++}
+ 
+ @Injectable()
+ export class MailService {
+@@ -17,22 +41,38 @@
+     },
+   });
+ 
+-  private formatShippingMethod(method: string): string {
+-    switch (method) {
++  private shippingCarrierLabel(shipping: OrderEmailShipping): 'MPL' | 'GLS' {
++    const point = shipping.pickupPoint ?? shipping.parcelLocker?.point;
++    const carrier = shipping.shippingCarrier ?? point?.provider;
++    // Orders created before carrier selection used MPL.
++    return carrier === 'gls' ? 'GLS' : 'MPL';
++  }
++
++  private formatShippingMethod(shipping: OrderEmailShipping): string {
++    const carrier = this.shippingCarrierLabel(shipping);
++    const point = shipping.pickupPoint ?? shipping.parcelLocker?.point;
++
++    switch (shipping.shippingMethod) {
+       case 'pickup':
+         return 'Személyes átvétel';
+ 
+       case 'parcel-locker':
+-        return 'Csomagautomata / csomagpont';
++        if (point?.type === 'CS' || point?.type === 'parcel-locker') {
++          return `${carrier} csomagautomata`;
++        }
++        if (point?.type === 'PP' || point?.type === 'parcel-shop') {
++          return `${carrier} csomagpont`;
++        }
++        return `${carrier} csomagautomata / csomagpont`;
+ 
+       case 'post-office':
+-        return 'Postán maradó';
++        return 'MPL postán maradó';
+ 
+       case 'home-delivery':
+-        return 'Házhozszállítás';
++        return `${carrier} házhozszállítás`;
+ 
+       default:
+-        return method;
++        return this.escapeHtml(shipping.shippingMethod ?? '');
+     }
+   }
+ 
+@@ -255,13 +295,7 @@
+     return `${this.escapeHtml(address.zipCode)} ${this.escapeHtml(address.city)}, ${this.escapeHtml(address.address)}`;
+   }
+ 
+-  private formatParcelPoint(point?: {
+-    name: string;
+-    typeLabel?: string;
+-    zipCode: string;
+-    city: string;
+-    address: string;
+-  }): string {
++  private formatParcelPoint(point?: OrderEmailPoint): string {
+     if (!point) {
+       return '-';
+     }
+@@ -274,30 +308,7 @@
+     `;
+   }
+ 
+-  private shippingDetailsHtml(orderData: {
+-    shippingMethod: string;
+-    billingAddress?: {
+-      zipCode: string;
+-      city: string;
+-      address: string;
+-    };
+-    shippingAddress?: {
+-      zipCode: string;
+-      city: string;
+-      address: string;
+-    };
+-    parcelLocker?: {
+-      search?: string;
+-      selected?: string;
+-      point?: {
+-        name: string;
+-        typeLabel?: string;
+-        zipCode: string;
+-        city: string;
+-        address: string;
+-      };
+-    };
+-  }): string {
++  private shippingDetailsHtml(orderData: OrderEmailShipping): string {
+     if (orderData.shippingMethod === 'home-delivery') {
+       const address = orderData.shippingAddress ?? orderData.billingAddress;
+ 
+@@ -307,13 +318,14 @@
+     }
+ 
+     if (orderData.shippingMethod === 'parcel-locker' || orderData.shippingMethod === 'post-office') {
+-      const parcelPoint = orderData.parcelLocker?.point
+-        ? this.formatParcelPoint(orderData.parcelLocker.point)
++      const point = orderData.pickupPoint ?? orderData.parcelLocker?.point;
++      const parcelPoint = point
++        ? this.formatParcelPoint(point)
+         : this.escapeHtml(orderData.parcelLocker?.selected ?? '-');
+       const pointLabel =
+         orderData.shippingMethod === 'post-office'
+           ? 'Kiválasztott posta'
+-          : 'Kiválasztott MPL átvételi pont';
++          : `Kiválasztott ${this.shippingCarrierLabel(orderData)} átvételi pont`;
+ 
+       return `
+         <p><strong>${pointLabel}:</strong><br>${parcelPoint}</p>
+@@ -330,7 +342,7 @@
+     return '';
+   }
+ 
+-  async sendOrderNotificationToBiom(orderData: {
++  async sendOrderNotificationToBiom(orderData: OrderEmailShipping & {
+     orderNumber: string;
+     customerName: string;
+     customerEmail: string;
+@@ -344,24 +356,6 @@
+       zipCode: string;
+       city: string;
+       address: string;
+-    };
+-
+-    shippingAddress?: {
+-      zipCode: string;
+-      city: string;
+-      address: string;
+-    };
+-
+-    parcelLocker?: {
+-      search: string;
+-      selected: string;
+-      point?: {
+-        name: string;
+-        typeLabel?: string;
+-        zipCode: string;
+-        city: string;
+-        address: string;
+-      };
+     };
+ 
+     items: {
+@@ -418,7 +412,7 @@
+             <td style="width:50%; vertical-align:top; padding:0 0 0 14px;">
+               <h2 style="font-size:18px; margin:0 0 12px;">Rendelési adatok</h2>
+               <p><strong>Rendelési szám:</strong> ${orderData.orderNumber}</p>
+-              <p><strong>Szállítási mód:</strong> ${this.formatShippingMethod(orderData.shippingMethod)}</p>
++              <p><strong>Szállítási mód:</strong> ${this.formatShippingMethod(orderData)}</p>
+               ${this.shippingDetailsHtml(orderData)}
+               <p><strong>Fizetési mód:</strong> ${this.formatPaymentMethod(orderData.paymentMethod)}</p>
+             </td>
+@@ -482,7 +476,7 @@
+     });
+   }
+ 
+-  async sendOrderConfirmationToCustomer(orderData: {
++  async sendOrderConfirmationToCustomer(orderData: OrderEmailShipping & {
+     orderNumber: string;
+     customerName: string;
+     customerEmail: string;
+@@ -497,28 +491,6 @@
+     total: number;
+     shippingMethod: string;
+     paymentMethod: string;
+-    billingAddress?: {
+-      zipCode: string;
+-      city: string;
+-      address: string;
+-    };
+-    shippingAddress?: {
+-      zipCode: string;
+-      city: string;
+-      address: string;
+-    };
+-    parcelLocker?: {
+-      search: string;
+-      selected: string;
+-      point?: {
+-        name: string;
+-        typeLabel?: string;
+-        zipCode: string;
+-        city: string;
+-        address: string;
+-      };
+-    };
+-
+     subtotal: number;
+     discountAmount?: number;
+     shippingCost: number;
+@@ -563,7 +535,7 @@
+         <div style="background:#f3efe6; padding:16px; border-radius:12px; margin:24px 0;">
+           <p style="margin-top:0;">
+             <strong>Szállítási mód:</strong>
+-            ${this.formatShippingMethod(orderData.shippingMethod)}
++            ${this.formatShippingMethod(orderData)}
+           </p>
+ 
+           <p style="margin-bottom:0;">
+@@ -693,7 +665,7 @@
+     });
+   }
+ 
+-  async sendOrderSentEmail(data: {
++  async sendOrderSentEmail(data: OrderEmailShipping & {
+     email: string;
+     customerName: string;
+     orderNumber: string;
+@@ -720,6 +692,11 @@
+                 Jó hírünk van: a rendelésedet összekészítettük, és átadtuk a futárszolgálatnak.
+                 A csomagod hamarosan úton lesz hozzád.
+               </p>
++
++              ${data.shippingMethod ? `
++                <p><strong>Szállítási mód:</strong> ${this.formatShippingMethod(data)}</p>
++                ${this.shippingDetailsHtml(data)}
++              ` : ''}
+ 
+               <p>
+                 Ha kérdésed van a rendeléseddel kapcsolatban, írj nekünk bizalommal:
+--- a/src/orders/orders.service.ts
++++ b/src/orders/orders.service.ts
+@@ -735,6 +735,7 @@
+       }
+ 
+       await this.mailService.sendOrderSentEmail({
++        ...checkoutPayload,
+         email: updatedOrder.customerEmail,
+         customerName: updatedOrder.customerName,
+         orderNumber: updatedOrder.orderNumber,
+--- /dev/null
++++ b/src/mail/order-shipping.spec.ts
+@@ -0,0 +1,152 @@
++import nodemailer from 'nodemailer';
++import { MailService } from './mail.service';
++
++jest.mock('nodemailer', () => ({
++  createTransport: jest.fn(() => ({ sendMail: jest.fn().mockResolvedValue({}) })),
++}));
++
++type OrderEmail = Parameters<MailService['sendOrderNotificationToBiom']>[0];
++const baseOrder: OrderEmail = {
++  orderNumber: 'BIOM-EMAIL-TEST',
++  customerName: 'Teszt Elek',
++  customerEmail: 'buyer@example.invalid',
++  phoneNumber: '+36301234567',
++  shippingMethod: 'home-delivery',
++  paymentMethod: 'bank-transfer',
++  billingAddress: { zipCode: '7632', city: 'Pécs', address: 'Teszt utca 1.' },
++  items: [{ productName: 'Liszt', weightKg: '2', quantity: 1, price: 1900 }],
++  subtotal: 1900,
++  shippingCost: 1950,
++  total: 3850,
++};
++const point = {
++  provider: 'gls', id: 'GLS-123', name: 'Pécsi átvételi pont',
++  type: 'parcel-shop', typeLabel: 'Csomagpont',
++  zipCode: '7632', city: 'Pécs', address: 'Pont utca 2.',
++};
++
++// Assert the actual messages generated for both recipients, without sending mail.
++describe.each([
++  ['BIOM', 'sendOrderNotificationToBiom'],
++  ['vásárló', 'sendOrderConfirmationToCustomer'],
++] as const)('%s rendelési e-mail', (_recipient, method) => {
++  let mail: MailService;
++  let send: jest.Mock;
++  beforeEach(() => {
++    mail = new MailService();
++    const transport = jest.mocked(nodemailer.createTransport).mock.results.at(-1)!.value;
++    send = transport.sendMail;
++  });
++  const html = async (data: Partial<OrderEmail> = {}) => {
++    await mail[method]({ ...baseOrder, ...data });
++    return (send.mock.calls[0][0].html as string).replace(/\s+/g, ' ');
++  };
++
++  it.each(['mpl', 'gls'])('feltünteti a %s házhozszállítást és a szállítási címet', async (carrier) => {
++    const result = await html({ shippingCarrier: carrier,
++      shippingAddress: { zipCode: '7754', city: 'Bóly', address: 'Másik utca 3.' } });
++    expect(result).toContain(`<strong>Szállítási mód:</strong> ${carrier.toUpperCase()} házhozszállítás`);
++    expect(result).toContain('7754 Bóly, Másik utca 3.');
++  });
++
++  it('a korábbi, szolgáltató nélküli házhozszállítás MPL marad', async () => {
++    expect(await html()).toContain('MPL házhozszállítás');
++  });
++
++  it.each([
++    ['mpl', 'CS', 'MPL csomagautomata'],
++    ['mpl', 'PP', 'MPL csomagpont'],
++    ['gls', 'parcel-locker', 'GLS csomagautomata'],
++    ['gls', 'parcel-shop', 'GLS csomagpont'],
++  ])('feltünteti a %s / %s pont típusát és címét', async (provider, type, label) => {
++    const result = await html({ shippingMethod: 'parcel-locker', shippingCarrier: provider,
++      pickupPoint: { ...point, provider, type } });
++    expect(result).toContain(`<strong>Szállítási mód:</strong> ${label}`);
++    expect(result).toContain(`Kiválasztott ${provider.toUpperCase()} átvételi pont`);
++    expect(result).toContain('Pécsi átvételi pont');
++    expect(result).toContain('7632 Pécs, Pont utca 2.');
++  });
++
++  it('a GLS pont adatait használja a régi MPL-mező vagy puszta azonosító helyett', async () => {
++    const result = await html({ shippingMethod: 'parcel-locker', shippingCarrier: 'gls',
++      pickupPoint: point,
++      parcelLocker: { selected: point.id, point: { ...point, provider: 'mpl', name: 'Régi MPL pont' } } });
++    expect(result).toContain('GLS csomagpont');
++    expect(result).toContain('Pécsi átvételi pont');
++    expect(result).not.toContain('Régi MPL pont');
++    expect(result).not.toContain('Kiválasztott MPL');
++  });
++
++  it('a pont szolgáltatóját használja, ha a régi rendelésben nincs külön carrier', async () => {
++    expect(await html({ shippingMethod: 'parcel-locker', pickupPoint: point })).toContain('GLS csomagpont');
++  });
++
++  it('a régi MPL pont mezőit továbbra is megjeleníti', async () => {
++    const result = await html({ shippingMethod: 'parcel-locker',
++      parcelLocker: { point: { ...point, provider: undefined, type: 'CS', name: 'Régi automata' } } });
++    expect(result).toContain('MPL csomagautomata');
++    expect(result).toContain('Régi automata');
++    expect(result).toContain('7632 Pécs, Pont utca 2.');
++  });
++
++  it('feltünteti az MPL postán maradó módot és a kiválasztott postát', async () => {
++    const result = await html({ shippingMethod: 'post-office', shippingCarrier: 'mpl',
++      pickupPoint: { ...point, provider: 'mpl', type: 'PM', name: 'Pécs 1 posta' } });
++    expect(result).toContain('MPL postán maradó');
++    expect(result).toContain('Kiválasztott posta');
++    expect(result).toContain('Pécs 1 posta');
++  });
++
++  it('személyes átvételnél nem nevez meg futárszolgálatot', async () => {
++    const result = await html({ shippingMethod: 'pickup', shippingCarrier: 'gls' });
++    expect(result).toContain('<strong>Szállítási mód:</strong> Személyes átvétel');
++    expect(result).toContain('Személyes átvétel címe');
++    expect(result).not.toContain('GLS');
++    expect(result).not.toContain('MPL');
++  });
++
++  it('HTML-kódként nem értelmezi az átvételi pont adatait', async () => {
++    const result = await html({ shippingMethod: 'parcel-locker', pickupPoint: {
++      ...point, name: '<script>name</script>', typeLabel: '<img src=x>',
++      address: '<b>address</b>',
++    } });
++    expect(result).toContain('&lt;script&gt;name&lt;/script&gt;');
++    expect(result).toContain('&lt;img src=x&gt;');
++    expect(result).toContain('&lt;b&gt;address&lt;/b&gt;');
++    expect(result).not.toContain('<script>');
++    expect(result).not.toContain('<img src=x>');
++  });
++});
++
++describe('Feladási e-mail', () => {
++  it.each(['mpl', 'gls'])('a %s futár nevét és a kézbesítési címet is mutatja', async (carrier) => {
++    const mail = new MailService();
++    await mail.sendOrderSentEmail({ ...baseOrder, shippingCarrier: carrier, email: baseOrder.customerEmail });
++    const transport = jest.mocked(nodemailer.createTransport).mock.results.at(-1)!.value;
++    const result = transport.sendMail.mock.calls[0][0].html as string;
++    expect(result).toContain(`${carrier.toUpperCase()} házhozszállítás`);
++    expect(result).toContain('7632 Pécs, Teszt utca 1.');
++  });
++
++  it('a GLS pont nevét és címét is feltünteti', async () => {
++    const mail = new MailService();
++    await mail.sendOrderSentEmail({ ...baseOrder, shippingMethod: 'parcel-locker', shippingCarrier: 'gls',
++      pickupPoint: point, email: baseOrder.customerEmail });
++    const transport = jest.mocked(nodemailer.createTransport).mock.results.at(-1)!.value;
++    const result = transport.sendMail.mock.calls[0][0].html as string;
++    expect(result).toContain('GLS csomagpont');
++    expect(result).toContain('Pécsi átvételi pont');
++    expect(result).toContain('7632 Pécs, Pont utca 2.');
++  });
++
++  it('szállítási adatok nélkül nem talál ki futárszolgálatot egy régi rendeléshez', async () => {
++    const mail = new MailService();
++    await mail.sendOrderSentEmail({ email: baseOrder.customerEmail, customerName: baseOrder.customerName,
++      orderNumber: baseOrder.orderNumber });
++    const transport = jest.mocked(nodemailer.createTransport).mock.results.at(-1)!.value;
++    const result = transport.sendMail.mock.calls[0][0].html as string;
++    expect(result).not.toContain('Szállítási mód:');
++    expect(result).not.toContain('GLS');
++    expect(result).not.toContain('MPL');
++  });
++});
+--- /dev/null
++++ b/src/orders/order-shipping-email.spec.ts
+@@ -0,0 +1,151 @@
++import { OrdersService } from './orders.service';
++
++describe('Order email shipping snapshots', () => {
++  const order = {
++    id: 42,
++    orderNumber: 'BIOM-SAVED-ORDER',
++    customerName: 'Teszt Elek',
++    customerEmail: 'buyer@example.com',
++    referenceType: 'simplepay',
++    status: 'PENDING',
++    invoiceNumber: null,
++    items: [],
++  };
++  const selections = [
++    ['mpl', 'home-delivery'],
++    ['gls', 'home-delivery'],
++    ['mpl', 'parcel-locker'],
++    ['gls', 'parcel-locker'],
++  ] as const;
++
++  let service: OrdersService;
++  let prisma: any;
++  let mail: {
++    sendOrderNotificationToBiom: jest.Mock;
++    sendOrderConfirmationToCustomer: jest.Mock;
++    sendOrderSentEmail: jest.Mock;
++  };
++
++  beforeEach(() => {
++    prisma = {
++      order: {
++        findUnique: jest.fn().mockResolvedValue(order),
++        update: jest.fn().mockImplementation(async ({ data }) => ({ ...order, ...data })),
++      },
++      orderEmailLog: { create: jest.fn().mockResolvedValue({}) },
++      $queryRawUnsafe: jest.fn(),
++      $executeRawUnsafe: jest.fn().mockResolvedValue(1),
++    };
++    mail = {
++      sendOrderNotificationToBiom: jest.fn().mockResolvedValue(undefined),
++      sendOrderConfirmationToCustomer: jest.fn().mockResolvedValue(undefined),
++      sendOrderSentEmail: jest.fn().mockResolvedValue(undefined),
++    };
++    service = new OrdersService(prisma, mail as any, { logError: jest.fn() } as any, {} as any);
++  });
++
++  function savedSelection(carrier: 'mpl' | 'gls', shippingMethod: string) {
++    return {
++      orderNumber: 'STALE-CLIENT-NUMBER',
++      customerName: order.customerName,
++      customerEmail: order.customerEmail,
++      shippingMethod,
++      shippingCarrier: carrier,
++      ...(shippingMethod === 'parcel-locker'
++        ? {
++            pickupPoint: {
++              provider: carrier,
++              id: `${carrier}-saved-point`,
++              name: `${carrier.toUpperCase()} mentett átvételi pont`,
++              type: carrier === 'mpl' ? 'CS' : 'parcel-locker',
++              typeLabel: `${carrier.toUpperCase()} automata`,
++              zipCode: '7632',
++              city: 'Pécs',
++              address: 'Mentett utca 42.',
++            },
++          }
++        : {}),
++    };
++  }
++
++  function expectConfirmationSnapshot(snapshot: Record<string, unknown>) {
++    const expected = expect.objectContaining({ ...snapshot, orderNumber: order.orderNumber });
++    expect(mail.sendOrderNotificationToBiom).toHaveBeenCalledTimes(1);
++    expect(mail.sendOrderNotificationToBiom).toHaveBeenCalledWith(expected);
++    expect(mail.sendOrderConfirmationToCustomer).toHaveBeenCalledTimes(1);
++    expect(mail.sendOrderConfirmationToCustomer).toHaveBeenCalledWith(expected);
++  }
++
++  it.each(selections)('keeps saved %s %s shipping in both SimplePay confirmation emails', async (carrier, method) => {
++    const snapshot = savedSelection(carrier, method);
++    // MySQL may return the JSON column as serialized text.
++    prisma.$queryRawUnsafe.mockResolvedValue([{ checkoutPayload: JSON.stringify(snapshot) }]);
++
++    await service.confirmSimplePayOrder({
++      orderNumber: order.orderNumber,
++      transactionId: 'TEST-TRANSACTION',
++      status: 'FINISHED',
++      resultCode: 'OK',
++    });
++
++    expectConfirmationSnapshot(snapshot);
++    expect(prisma.order.update).toHaveBeenCalledWith(expect.objectContaining({
++      where: { id: order.id },
++      data: expect.objectContaining({ status: 'PROCESSING' }),
++    }));
++  });
++
++  it.each(selections)('keeps saved %s %s shipping when resending both order emails', async (carrier, method) => {
++    const snapshot = savedSelection(carrier, method);
++    // Native JSON objects returned by the Prisma driver must work as well.
++    prisma.$queryRawUnsafe.mockResolvedValue([{ checkoutPayload: snapshot }]);
++
++    await expect(service.resendNotificationToBiom(order.id)).resolves.toEqual({ success: true });
++
++    expectConfirmationSnapshot(snapshot);
++  });
++
++  it.each(selections)('keeps saved %s %s shipping in the dispatched-order email', async (carrier, method) => {
++    const snapshot = savedSelection(carrier, method);
++    prisma.order.findUnique.mockResolvedValue({ ...order, status: 'PROCESSING' });
++    prisma.$queryRawUnsafe.mockResolvedValue([{ checkoutPayload: JSON.stringify(snapshot) }]);
++
++    await service.updateStatus(order.id, 'SENT');
++
++    expect(mail.sendOrderSentEmail).toHaveBeenCalledTimes(1);
++    expect(mail.sendOrderSentEmail).toHaveBeenCalledWith(expect.objectContaining({
++      email: order.customerEmail,
++      customerName: order.customerName,
++      orderNumber: order.orderNumber,
++      shippingMethod: snapshot.shippingMethod,
++      shippingCarrier: snapshot.shippingCarrier,
++      ...('pickupPoint' in snapshot ? { pickupPoint: snapshot.pickupPoint } : {}),
++    }));
++    expect(mail.sendOrderNotificationToBiom).not.toHaveBeenCalled();
++    expect(mail.sendOrderConfirmationToCustomer).not.toHaveBeenCalled();
++  });
++
++  it('does not invent a carrier for a dispatched legacy order without a checkout snapshot', async () => {
++    prisma.order.findUnique.mockResolvedValue({ ...order, status: 'PROCESSING' });
++    prisma.$queryRawUnsafe.mockResolvedValue([]);
++
++    await service.updateStatus(order.id, 'SENT');
++
++    expect(mail.sendOrderSentEmail).toHaveBeenCalledWith({
++      email: order.customerEmail,
++      customerName: order.customerName,
++      orderNumber: order.orderNumber,
++    });
++  });
++
++  it('keeps personal pickup excluded from courier dispatch emails', async () => {
++    prisma.order.findUnique.mockResolvedValue({ ...order, status: 'PROCESSING' });
++    prisma.$queryRawUnsafe.mockResolvedValue([{ checkoutPayload: { shippingMethod: 'pickup' } }]);
++
++    await service.updateStatus(order.id, 'SENT');
++
++    expect(mail.sendOrderSentEmail).not.toHaveBeenCalled();
++    expect(mail.sendOrderNotificationToBiom).not.toHaveBeenCalled();
++    expect(mail.sendOrderConfirmationToCustomer).not.toHaveBeenCalled();
++  });
++});
