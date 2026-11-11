@@ -1,0 +1,113 @@
+--- a/src/mail/mail.service.ts
++++ b/src/mail/mail.service.ts
+@@ -311,16 +311,19 @@
+     return `${this.escapeHtml(address.zipCode)} ${this.escapeHtml(address.city)}, ${this.escapeHtml(address.address)}`;
+   }
+ 
+-  private formatParcelPoint(point?: OrderEmailPoint): string {
+-    if (!point) {
+-      return '-';
+-    }
+-
+-    const typeLabel = point.typeLabel ? ` (${this.escapeHtml(point.typeLabel)})` : '';
++  private formatParcelPoint(point?: OrderEmailPoint, selectedId?: string): string {
++    const id = point?.id || selectedId;
++    const typeLabel = point?.typeLabel ? ` (${this.escapeHtml(point.typeLabel)})` : '';
++    const hasFullAddress = point && [point.zipCode, point.city, point.address]
++      .every((value) => typeof value === 'string' && value.trim().length > 0);
+ 
+     return `
+-      <strong>${this.escapeHtml(point.name)}${typeLabel}</strong><br>
+-      ${this.escapeHtml(point.zipCode)} ${this.escapeHtml(point.city)}, ${this.escapeHtml(point.address)}
++      ${point?.name ? `<strong>${this.escapeHtml(point.name)}${typeLabel}</strong><br>` : ''}
++      ${id ? `<strong>Pont azonosítója:</strong> ${this.escapeHtml(id)}<br>` : ''}
++      <strong>Átvételi pont címe:</strong><br>
++      ${hasFullAddress
++        ? this.formatPlainAddress(point)
++        : '<span style="color:#a33924;">A teljes cím nincs elmentve ennél a korábbi rendelésnél. Feladás előtt ellenőrizni kell az átvételi pont címét.</span>'}
+     `;
+   }
+ 
+@@ -335,9 +338,7 @@
+ 
+     if (orderData.shippingMethod === 'parcel-locker' || orderData.shippingMethod === 'post-office') {
+       const point = orderData.pickupPoint ?? orderData.parcelLocker?.point;
+-      const parcelPoint = point
+-        ? this.formatParcelPoint(point)
+-        : this.escapeHtml(orderData.parcelLocker?.selected ?? '-');
++      const parcelPoint = this.formatParcelPoint(point, orderData.parcelLocker?.selected);
+       const pointLabel =
+         orderData.shippingMethod === 'post-office'
+           ? 'Kiválasztott posta'
+--- a/src/mail/order-shipping.spec.ts
++++ b/src/mail/order-shipping.spec.ts
+@@ -64,6 +64,8 @@
+     expect(result).toContain(`<strong>Szállítási mód:</strong> ${label}`);
+     expect(result).toContain(`Kiválasztott ${provider.toUpperCase()} átvételi pont`);
+     expect(result).toContain('Pécsi átvételi pont');
++    expect(result).toContain('<strong>Átvételi pont címe:</strong>');
++    expect(result).toContain('<strong>Pont azonosítója:</strong> GLS-123');
+     expect(result).toContain('7632 Pécs, Pont utca 2.');
+   });
+ 
+@@ -97,6 +99,17 @@
+     expect(result).toContain('Pécs 1 posta');
+   });
+ 
++  it('egy régi, csak azonosítóval mentett rendelésnél jelzi a hiányzó címet', async () => {
++    const result = await html({ shippingMethod: 'parcel-locker', shippingCarrier: 'gls',
++      parcelLocker: { selected: 'GLS-LEGACY-POINT' } });
++    expect(result).toContain('<strong>Pont azonosítója:</strong> GLS-LEGACY-POINT');
++    expect(result).toContain('<strong>Átvételi pont címe:</strong>');
++    expect(result).toContain('A teljes cím nincs elmentve ennél a korábbi rendelésnél.');
++    const pointDetails = result.match(/<p><strong>Kiválasztott GLS átvételi pont:<[\s\S]*?<\/p>/)?.[0];
++    expect(pointDetails).toBeDefined();
++    expect(pointDetails).not.toContain('Teszt utca 1.');
++  });
++
+   it('személyes átvételnél nem nevez meg futárszolgálatot', async () => {
+     const result = await html({ shippingMethod: 'pickup', shippingCarrier: 'gls' });
+     expect(result).toContain('<strong>Szállítási mód:</strong> Személyes átvétel');
+@@ -107,11 +120,12 @@
+ 
+   it('HTML-kódként nem értelmezi az átvételi pont adatait', async () => {
+     const result = await html({ shippingMethod: 'parcel-locker', pickupPoint: {
+-      ...point, name: '<script>name</script>', typeLabel: '<img src=x>',
++      ...point, id: '<img src=id>', name: '<script>name</script>', typeLabel: '<img src=x>',
+       address: '<b>address</b>',
+     } });
+     expect(result).toContain('&lt;script&gt;name&lt;/script&gt;');
+     expect(result).toContain('&lt;img src=x&gt;');
++    expect(result).toContain('&lt;img src=id&gt;');
+     expect(result).toContain('&lt;b&gt;address&lt;/b&gt;');
+     expect(result).not.toContain('<script>');
+     expect(result).not.toContain('<img src=x>');
+@@ -136,6 +150,8 @@
+     const result = transport.sendMail.mock.calls[0][0].html as string;
+     expect(result).toContain('GLS csomagpont');
+     expect(result).toContain('Pécsi átvételi pont');
++    expect(result).toContain('<strong>Pont azonosítója:</strong> GLS-123');
++    expect(result).toContain('<strong>Átvételi pont címe:</strong>');
+     expect(result).toContain('7632 Pécs, Pont utca 2.');
+   });
+ 
+--- a/src/shipping/shipping-calculator.spec.ts
++++ b/src/shipping/shipping-calculator.spec.ts
+@@ -93,6 +93,17 @@
+       .toMatchObject({ shippingCost: 1900, paymentFee: 270 });
+   });
+ 
++  it.each([
++    ['gls', 'zipCode'], ['gls', 'city'], ['gls', 'address'],
++    ['mpl', 'zipCode'], ['mpl', 'city'], ['mpl', 'address'],
++  ])('rejects %s pickup orders with an empty %s before payment or order creation', (carrier, field) => {
++    const point = carrier === 'gls' ? glsPoint('parcel-locker') : mplPoint('CS');
++    expect(() => calculateShipping({
++      shippingMethod: 'parcel-locker', shippingCarrier: carrier,
++      pickupPoint: { ...point, [field]: '   ' },
++    }, [item(2)])).toThrow('Hiányzó vagy érvénytelen átvételi pont adat:');
++  });
++
+   it('rejects a GLS pickup without a selected point', () => {
+     expect(() => calculateShipping({ shippingMethod: 'parcel-locker', shippingCarrier: 'gls' }, [item(1)]))
+       .toThrow(BadRequestException);
