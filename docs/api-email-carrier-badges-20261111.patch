@@ -1,0 +1,52 @@
+--- a/src/mail/mail.service.ts
++++ b/src/mail/mail.service.ts
+@@ -74,6 +74,22 @@
+       default:
+         return this.escapeHtml(shipping.shippingMethod ?? '');
+     }
++  }
++
++  private shippingMethodHtml(shipping: OrderEmailShipping): string {
++    const method = this.formatShippingMethod(shipping);
++    if (!['home-delivery', 'parcel-locker', 'post-office'].includes(shipping.shippingMethod ?? '')) {
++      return method;
++    }
++
++    const carrier = this.shippingCarrierLabel(shipping);
++    // Match the checkout badges using inline HTML, without remote images or attachments.
++    const badgeStyle = 'display:inline-block;vertical-align:middle;margin-left:8px;white-space:nowrap;font-family:Arial,sans-serif;font-size:11px;font-weight:700;line-height:22px;text-align:center;color:#ffffff;';
++    const badge = carrier === 'GLS'
++      ? `<span aria-hidden="true" style="${badgeStyle}width:42px;background-color:#1737a2;border-radius:4px;">GLS</span>`
++      : `<span aria-hidden="true" style="${badgeStyle}font-size:0;"><span style="display:inline-block;width:14px;background-color:#f04b3c;border-radius:4px 0 0 4px;font-size:11px;">M</span><span style="display:inline-block;width:14px;background-color:#2aa66a;font-size:11px;">P</span><span style="display:inline-block;width:14px;background-color:#f3c63b;border-radius:0 4px 4px 0;font-size:11px;">L</span></span>`;
++
++    return `${method} ${badge}`;
+   }
+ 
+   private formatPaymentMethod(method: string): string {
+@@ -412,7 +428,7 @@
+             <td style="width:50%; vertical-align:top; padding:0 0 0 14px;">
+               <h2 style="font-size:18px; margin:0 0 12px;">Rendelési adatok</h2>
+               <p><strong>Rendelési szám:</strong> ${orderData.orderNumber}</p>
+-              <p><strong>Szállítási mód:</strong> ${this.formatShippingMethod(orderData)}</p>
++              <p><strong>Szállítási mód:</strong> ${this.shippingMethodHtml(orderData)}</p>
+               ${this.shippingDetailsHtml(orderData)}
+               <p><strong>Fizetési mód:</strong> ${this.formatPaymentMethod(orderData.paymentMethod)}</p>
+             </td>
+@@ -535,7 +551,7 @@
+         <div style="background:#f3efe6; padding:16px; border-radius:12px; margin:24px 0;">
+           <p style="margin-top:0;">
+             <strong>Szállítási mód:</strong>
+-            ${this.formatShippingMethod(orderData)}
++            ${this.shippingMethodHtml(orderData)}
+           </p>
+ 
+           <p style="margin-bottom:0;">
+@@ -694,7 +710,7 @@
+               </p>
+ 
+               ${data.shippingMethod ? `
+-                <p><strong>Szállítási mód:</strong> ${this.formatShippingMethod(data)}</p>
++                <p><strong>Szállítási mód:</strong> ${this.shippingMethodHtml(data)}</p>
+                 ${this.shippingDetailsHtml(data)}
+               ` : ''}
+ 
