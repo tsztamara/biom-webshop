@@ -28,7 +28,7 @@
     @if (loading()) {
       <p role="status">Workshopok betöltése…</p>
     } @else if (loadError()) {
-      <div class="empty-state"><h3>Kovászos kenyérsütő workshop</h3><p role="alert">Az aktuális alkalmakat most nem sikerült betölteni.</p><button type="button" (click)="load()">Újrapróbálom</button></div>
+      <div class="empty-state"><p role="alert">Az aktuális alkalmakat most nem sikerült betölteni.</p><button type="button" (click)="load()">Újrapróbálom</button></div>
     } @else if (workshops().length) {
       <div class="event-grid">
         @for (workshop of workshops(); track workshop.id) {
@@ -123,7 +123,6 @@
     } @else {
       <div class="empty-state">
         <span class="status">Hamarosan</span>
-        <h3>Kovászos kenyérsütő workshop</h3>
         <p>Jelenleg nincs meghirdetett workshopunk. A részletek és a jelentkezés ezen az oldalon lesznek elérhetők, amint megnyitjuk a következő alkalmakat.</p>
         <a href="mailto:webshop@biomliszt.hu">Kérdésed van? Írj nekünk <span aria-hidden="true">↗</span></a>
       </div>
