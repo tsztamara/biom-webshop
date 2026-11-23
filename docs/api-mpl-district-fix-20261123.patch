@@ -1,0 +1,143 @@
+--- a/src/shipping/shipping-calculator.ts
++++ b/src/shipping/shipping-calculator.ts
+@@ -92,7 +92,9 @@
+ 
+   text(point['id'], 'azonosító', 150);
+   text(point['name'], 'név', 250);
+-  text(point['zipCode'], 'irányítószám', 10);
++  // The MPL directory uses Budapest district labels (e.g. "II. kerület")
++  // when its routing postcode does not describe the physical location.
++  text(point['zipCode'], 'irányítószám', provider === 'mpl' ? 30 : 10);
+   text(point['city'], 'település', 150);
+   text(point['address'], 'cím', 300);
+ 
+--- /dev/null
++++ b/src/shipping/mpl-district-checkout.spec.ts
+@@ -0,0 +1,127 @@
++import nodemailer from 'nodemailer';
++import { CheckoutController } from '../checkout/checkout.controller';
++import { MailService } from '../mail/mail.service';
++import { MplPointsService } from '../mpl-points/mpl-points.service';
++import { OrdersService } from '../orders/orders.service';
++import { SimplePayService } from '../simplepay/simplepay.service';
++import { calculateShipping } from './shipping-calculator';
++
++jest.mock('nodemailer', () => ({
++  createTransport: jest.fn(() => ({ sendMail: jest.fn().mockResolvedValue({}) })),
++}));
++
++// The public MPL directory supplies a routing postcode plus a physical district.
++// The point picker deliberately displays the district instead of a misleading postcode.
++const directoryXml = `<postInfo timestamp="2026-11-23"><post zipCode="1280">
++<ID>101103</ID><name>Budapest 26 posta</name><city>Budapest</city>
++<street><name>Kelemen László</name><type>utca</type><houseNumber>14/b</houseNumber></street>
++<ServicePointType>PM</ServicePointType><district>02</district>
++</post></postInfo>`;
++const point = {
++  provider: 'mpl', id: '101103', name: 'Budapest 26 posta', type: 'PM',
++  zipCode: 'II. kerület', technicalZipCode: '1280', city: 'Budapest', address: 'Kelemen László utca 14/b',
++};
++const items = [{ variantId: 1, weightKg: '2', quantity: 1, price: 1900 }];
++const romanDistricts = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII',
++  'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII', 'XXIII'];
++
++describe('Budapest MPL pickup checkout', () => {
++  const originalEnv = { ...process.env };
++  let service: OrdersService;
++  let createOrder: jest.SpyInstance;
++  let sendMail: jest.Mock;
++  let savedOrder: any;
++  let fetchMock: jest.SpyInstance;
++
++  beforeEach(() => {
++    process.env.SIMPLEPAY_ENABLED = 'true';
++    process.env.SIMPLEPAY_MERCHANT_ID = 'test-only';
++    process.env.SIMPLEPAY_SECRET_KEY = 'test-only';
++    savedOrder = null;
++    const prisma: any = {
++      variant: { findMany: jest.fn().mockResolvedValue([{
++        id: 1, productId: 1, weightKg: 2, price: 1900, isDisabled: false,
++        product: { name: 'Liszt', isActive: true, isTemporarilyOutOfStock: false, images: [] },
++      }]) },
++      orderEmailLog: { create: jest.fn().mockResolvedValue({}) },
++      $executeRawUnsafe: jest.fn().mockResolvedValue(1),
++      $queryRawUnsafe: jest.fn(async () => [{ checkoutPayload: savedOrder.checkoutPayload }]),
++      order: {
++        findUnique: jest.fn(async () => savedOrder),
++        update: jest.fn(async ({ data }) => ({ ...savedOrder, ...data })),
++      },
++    };
++    const mail = new MailService();
++    sendMail = jest.mocked(nodemailer.createTransport).mock.results.at(-1)!.value.sendMail;
++    service = new OrdersService(prisma, mail, { logError: jest.fn() } as any, {} as any);
++    createOrder = jest.spyOn(service, 'create').mockImplementation(async (data: any) => {
++      savedOrder = { ...data, id: 1, status: data.referenceType === 'simplepay' ? 'PENDING' : 'PROCESSING' };
++      return savedOrder;
++    });
++    fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(async (url) => ({
++      ok: true,
++      text: async () => String(url).includes('PostInfo2.xml') ? directoryXml :
++        JSON.stringify({ paymentUrl: 'https://example.invalid/test-payment', transactionId: 'TEST-TXN' }),
++    } as Response));
++  });
++  afterEach(() => { jest.restoreAllMocks(); process.env = { ...originalEnv }; });
++
++  async function body(paymentMethod: string) {
++    const directory = new MplPointsService();
++    const result = await directory.search('1024', 'PM');
++    expect(result.points[0]).toMatchObject({ zipCode: 'II. kerület', technicalZipCode: '1280' });
++    return {
++      customerName: 'Teszt Elek', customerEmail: 'test@example.invalid', phoneNumber: '+36301234567',
++      billingAddress: { zipCode: '7632', city: 'Pécs', address: 'Másik utca 1.' },
++      shippingMethod: 'post-office', shippingCarrier: 'mpl', paymentMethod,
++      subtotal: 1900, shippingCost: 1500, total: 3400,
++      pickupPoint: { ...result.points[0], provider: 'mpl' },
++      parcelLocker: { selected: result.points[0].id, point: result.points[0] }, items,
++    };
++  }
++
++  function expectPointInBothEmails() {
++    expect(sendMail).toHaveBeenCalledTimes(2);
++    for (const [message] of sendMail.mock.calls) {
++      const html = message.html.replace(/\s+/g, ' ');
++      expect(html).toContain('MPL postán maradó');
++      expect(html).toContain('Budapest 26 posta');
++      expect(html).toContain('<strong>Pont azonosítója:</strong> 101103');
++      expect(html).toContain('<strong>Átvételi pont címe:</strong><br> II. kerület Budapest, Kelemen László utca 14/b');
++    }
++  }
++
++  it.each(romanDistricts)('accepts the official MPL %s. kerület address label', (district) => {
++    expect(calculateShipping({ shippingMethod: 'post-office', shippingCarrier: 'mpl',
++      pickupPoint: { ...point, zipCode: `${district}. kerület` } }, items).shippingCost).toBe(1500);
++  });
++
++  it('keeps the GLS four-digit postcode requirement', () => {
++    expect(() => calculateShipping({ shippingMethod: 'parcel-locker', shippingCarrier: 'gls',
++      pickupPoint: { ...point, provider: 'gls', type: 'parcel-locker' } }, items)).toThrow();
++  });
++
++  it('still rejects an excessively long MPL address label', () => {
++    expect(() => calculateShipping({ shippingMethod: 'post-office', shippingCarrier: 'mpl',
++      pickupPoint: { ...point, zipCode: 'x'.repeat(31) } }, items)).toThrow();
++  });
++
++  it.each(['bank-transfer', 'cod'])('accepts the directory point through checkout for %s and sends its address', async (paymentMethod) => {
++    const result = await new CheckoutController(service).sendOrderEmails(await body(paymentMethod));
++    expect(result).toMatchObject({ success: true, emailStatus: 'SENT' });
++    expect(createOrder).toHaveBeenCalledWith(expect.objectContaining({ checkoutPayload: expect.objectContaining({
++      shippingCost: 1500, pickupPoint: expect.objectContaining({ zipCode: 'II. kerület' }),
++    }) }));
++    expectPointInBothEmails();
++  });
++
++  it('accepts the same point for SimplePay and retains its complete address after payment', async () => {
++    await new SimplePayService(service).startPayment(await body('card'));
++    const paymentRequest = JSON.parse(fetchMock.mock.calls.at(-1)![1]!.body as string);
++    expect(paymentRequest.total).toBe(3400);
++    expect(savedOrder.checkoutPayload).toMatchObject({ shippingCost: 1500,
++      pickupPoint: expect.objectContaining({ zipCode: 'II. kerület', address: 'Kelemen László utca 14/b' }) });
++    await service.confirmSimplePayOrder({ orderNumber: savedOrder.orderNumber, status: 'FINISHED', resultCode: 'OK' });
++    expectPointInBothEmails();
++  });
++});

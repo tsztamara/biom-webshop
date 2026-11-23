@@ -1,5 +1,5 @@
 import { AfterViewChecked, AfterViewInit, Component, computed, effect, ElementRef, inject, input, OnDestroy, output, signal, ViewChild, ViewEncapsulation } from '@angular/core';
-import { Map as MapLibreMap, Marker, NavigationControl, LngLatBounds, type StyleSpecification } from 'maplibre-gl';
+import { Map as MapLibreMap, Marker, NavigationControl, LngLatBounds, getVersion, setWorkerUrl, type StyleSpecification } from 'maplibre-gl';
 import { CheckoutService, MplPoint, PickupPoint, PickupPointProvider } from '../../services/checkout';
 import { normalizeGlsDeliveryPoint } from '../../models/gls-shipping';
 
@@ -176,7 +176,11 @@ interface GlsDirectoryItem {
 })
 export class GlsPreviewComponent implements AfterViewInit, AfterViewChecked, OnDestroy {
   private readonly checkoutService = inject(CheckoutService);
-  @ViewChild('mapElement') private mapElement?: ElementRef<HTMLDivElement>;
+  private mapElement?: ElementRef<HTMLDivElement>;
+  @ViewChild('mapElement') private set mapElementRef(element: ElementRef<HTMLDivElement> | undefined) {
+    this.mapElement = element;
+    if (element) queueMicrotask(() => this.initMap());
+  }
   private map: MapLibreMap | null = null;
   private mapContainer: HTMLDivElement | null = null;
   private mapLoaded = false;
@@ -283,6 +287,9 @@ export class GlsPreviewComponent implements AfterViewInit, AfterViewChecked, OnD
       this.mapLoaded = false;
     }
     this.mapContainer = container;
+    const workerUrl = new URL('assets/maplibre/maplibre-gl-worker.mjs', document.baseURI);
+    workerUrl.searchParams.set('v', getVersion());
+    setWorkerUrl(workerUrl.href);
     this.map = new MapLibreMap({
       container,
       style: this.mapStyle,

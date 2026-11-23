@@ -1,0 +1,42 @@
+BIOM – MPL rendelési ellenőrzés és MapLibre worker – 2026.11.23. v10
+
+Kiinduló API: a v9 teljes összevont forrása; webshop: release/all-features-20261110.
+Az e-mailek, szolgáltatójelzések, workshopok, ajándékkártyák és a külön MPL/GLS
+árak megmaradnak. Az eredeti külső API/admin munkapéldány nem módosult.
+
+A képen látható 400-as hiba reprodukálható egy érvényes budapesti MPL-ponttal.
+A MplPointsService nem fizikai irányítószámként jeleníti meg a PostInfo2.xml
+technikai irányítószámát, hanem például „II. kerület” szöveget ad vissza.
+Ezt az általános, 10 karakteres címmezőhatár tévesen elutasította.
+A szállítási kalkulátor MPL-nél legfeljebb 30 karakteres címtári jelölést fogad;
+GLS-nél továbbra is négy számjegy kötelező. A hiányzó cím továbbra sem érvényes.
+Nem kell a vásárlónak kézzel megadnia az átvételi pont címét.
+
+A MapLibre 6.15 külön maplibre-gl-worker.mjs modulfájlt használ.
+Az Angular build eddig nem másolta ezt a publikus állományok közé, ezért a
+statikus szerver SPA-fallbackje HTML-t adott vissza a worker helyett.
+A build most másolja a fájlt az assets/maplibre/ mappába; a komponens az innen
+felépített, verziózott URL-t állítja be. Apache-nál a .mjs MIME-típus explicit.
+A feltételesen beszúrt térképelem ViewChild settere első megjelenéskor is
+elindítja a térképet; nem kell lista/térkép váltással frissíteni.
+
+Ellenőrzés:
+- 64/64 frontend- és 236/236 API-teszt, két sikeres production build.
+- A regression a hivatalos XML formátumából indul, és a valódi CheckoutController,
+  OrdersService, SimplePayService és MailService logikáját járja végig mockolt
+  adatbázissal, fizetési végponttal és levélküldéssel.
+- Előre utalás és utánvét: a budapesti pont elfogadva, két e-mail teljes címmel.
+- SimplePay: az MPL 1500 Ft-os díj és a teljes pontadat megmarad a visszaigazolásig.
+- Mind a 23 kerületi jelölés elfogadva; a GLS-ellenőrzés megmarad.
+- A letöltött, nyilvános PostInfo2.xml 2810 pontjának címe átment az új ellenőrzésen.
+- A valódi production webshop helyi böngészős ellenőrzése: 1024-es keresés,
+  35 MPL/GLS jelölő az első térképnézetben, Budapest 26 posta kiválasztva,
+  üres böngészős hibanapló. A worker HTTP 200, JavaScript MIME-típussal.
+- Éles rendelés, fizetés, SMTP-levél vagy adatbázis-módosítás nem történt.
+
+Telepítés: két külön ZIP, az API és a webshop külön célmappába kerül.
+A meglévő .env, uploads/ és admin/ tartalom megmarad.
+Nincs adatbázis-migráció. A régebbi ZIP-ek változatlanul megmaradtak.
+Az aktuális API-forrás munkapéldánya:
+/Users/takacs-szabadostamara/Documents/biom-webshop/tmp/release-all-20261110/api-source
+A forrás teljes mentése a v10 csomag FORRASOK-20261123-v10.zip állományában van.
