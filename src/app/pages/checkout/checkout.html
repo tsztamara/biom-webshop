@@ -127,6 +127,7 @@
         @if (glsPreviewEnabled) {
           <app-gls-preview
             [shippingWeightKg]="billableShippingWeight()"
+            [largestPackageWeightKg]="largestPackageWeightKg()"
             [mplHomePrice]="homeDeliveryShippingTotal('mpl')"
             [glsHomePrice]="homeDeliveryShippingTotal('gls')"
             [billingZipCode]="checkoutForm.controls.zipCode.value ?? ''"
@@ -136,6 +137,10 @@
             (selectionChange)="onShippingSelection($event)"
             (pointChange)="onPickupPointChange($event)"
           />
+        }
+
+        @if (shippingRestriction()) {
+          <div class="shipping-warning" role="alert">{{ shippingRestriction() }}</div>
         }
 
         @if (!glsPreviewEnabled && !glsPreviewActive()) {
@@ -157,7 +162,7 @@
             formControlName="shippingMethod"
             (change)="setShippingMethod('parcel-locker')"
           />
-          <span><strong>MPL automata / csomagpont</strong><small>Maximum 30 kg/csomag</small></span>
+          <span><strong>MPL automata / csomagpont</strong><small>Maximum 20 kg/csomag</small></span>
           <b>{{ shippingMethodCostLabel('parcel-locker') }}</b>
         </label>
 
@@ -537,7 +542,7 @@
       <button
         type="submit"
         class="submit-button desktop-submit-button"
-        [disabled]="shippingSelectionMissing() || isSubmitting() || checkoutForm.invalid"
+        [disabled]="!!shippingRestriction() || shippingSelectionMissing() || isSubmitting() || checkoutForm.invalid"
       >
         {{ isSubmitting() ? 'Rendelés küldése...' : 'Rendelés leadása' }}
       </button>
@@ -659,7 +664,7 @@
         type="submit"
         form="checkout-form"
         class="submit-button"
-        [disabled]="shippingSelectionMissing() || isSubmitting() || checkoutForm.invalid"
+        [disabled]="!!shippingRestriction() || shippingSelectionMissing() || isSubmitting() || checkoutForm.invalid"
       >
         {{ isSubmitting() ? 'Rendelés küldése...' : 'Rendelés leadása' }}
       </button>

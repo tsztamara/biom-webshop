@@ -1,0 +1,172 @@
+--- a/src/shipping/shipping-calculator.ts
++++ b/src/shipping/shipping-calculator.ts
+@@ -1,4 +1,5 @@
+ import { BadRequestException } from '@nestjs/common';
++import { MPL_PICKUP_MAX_KG, shippingWeightLimit } from './shipping-limits';
+ 
+ type ShippingMethod =
+   'pickup' | 'parcel-locker' | 'post-office' | 'home-delivery';
+@@ -155,8 +156,13 @@
+     };
+   }
+ 
+-  const maxWeightPerPackage =
+-    method === 'home-delivery' && carrier === 'gls' ? 27 : 30;
++  const maxWeightPerPackage = shippingWeightLimit(method, carrier)!;
++  if (method === 'parcel-locker' && carrier === 'mpl' && items.some(item =>
++    Number(String(item['weightKg']).replace(',', '.')) > MPL_PICKUP_MAX_KG)) {
++    throw new BadRequestException(
++      'A kosárban 20 kg-nál nehezebb kiszerelés van, amelyet MPL automatába vagy MPL CsomagPontra nem tudunk küldeni. Válassz másik szállítási módot.',
++    );
++  }
+   const packageCount = Math.max(
+     1,
+     Math.ceil(totalWeightKg / maxWeightPerPackage),
+--- a/src/shipping/shipping-calculator.spec.ts
++++ b/src/shipping/shipping-calculator.spec.ts
+@@ -55,18 +55,31 @@
+       .toMatchObject({ shippingCost: 4100, packageCount: 1, maxWeightPerPackage: 30 });
+   });
+ 
+-  it.each(['CS', 'PP', 'PM'] as const)('keeps MPL %s pickup at 1500 Ft per 30 kg package', (type) => {
++  it.each(['CS', 'PP', 'PM'] as const)('uses the separate MPL %s pickup package limit', (type) => {
+     const payload = {
+       shippingMethod: type === 'PM' ? 'post-office' : 'parcel-locker',
+       shippingCarrier: 'mpl',
+       pickupPoint: mplPoint(type),
+     };
+     expect(calculateShipping(payload, [item(5)]))
+-      .toMatchObject({ shippingCost: 1500, packageCount: 1, maxWeightPerPackage: 30 });
+-    expect(calculateShipping(payload, [item(30)]))
++      .toMatchObject({ shippingCost: 1500, packageCount: 1, maxWeightPerPackage: type === 'PM' ? 30 : 20 });
++    expect(calculateShipping(payload, [item(5, type === 'PM' ? 6 : 4)]))
+       .toMatchObject({ shippingCost: 1500, packageCount: 1 });
+-    expect(calculateShipping(payload, [item(30.01)]))
++    expect(calculateShipping(payload, [item(5, 7)]))
+       .toMatchObject({ shippingCost: 3000, packageCount: 2 });
++  });
++
++  it.each(['CS', 'PP'] as const)('rejects an indivisible 25 kg bag at MPL %s even with a forged 30 kg limit', type => {
++    expect(() => calculateShipping({
++      shippingMethod: 'parcel-locker', shippingCarrier: 'mpl', pickupPoint: mplPoint(type),
++      maxWeightPerPackage: 30, packageCount: 1, shippingCost: 1500,
++    }, [item(5), item(25)])).toThrow('20 kg-nál nehezebb kiszerelés');
++  });
++
++  it('splits a 30 kg order of 5 kg units into two MPL parcels and calculates COD per parcel', () => {
++    expect(calculateShipping({ shippingMethod: 'parcel-locker', shippingCarrier: 'mpl',
++      pickupPoint: mplPoint('CS'), paymentMethod: 'cod' }, [item(5, 6, 3750)]))
++      .toMatchObject({ maxWeightPerPackage: 20, packageCount: 2, shippingCost: 3000, paymentFee: 540 });
+   });
+ 
+   it.each([
+--- /dev/null
++++ b/src/shipping/shipping-limits.ts
+@@ -0,0 +1,9 @@
++/** MPL CS/PP limits differ from GLS pickup limits. PM keeps its separate limit. */
++export const MPL_PICKUP_MAX_KG = 20;
++
++export function shippingWeightLimit(method: string, carrier: string): number | null {
++  if (method === 'pickup') return null;
++  if (method === 'home-delivery') return carrier === 'gls' ? 27 : 30;
++  if (method === 'parcel-locker' && carrier === 'mpl') return MPL_PICKUP_MAX_KG;
++  return 30;
++}
+--- /dev/null
++++ b/src/shipping/mpl-overweight-checkout.spec.ts
+@@ -0,0 +1,95 @@
++import { CheckoutController } from '../checkout/checkout.controller';
++import { OrdersService } from '../orders/orders.service';
++import { SimplePayService } from '../simplepay/simplepay.service';
++
++// Reproduce the reported weights and prices without retaining customer data.
++const mplPoint = { provider: 'mpl', id: 'TEST-MPL', name: 'Teszt automata', type: 'CS',
++  zipCode: '8200', city: 'Veszprém', address: 'Teszt utca 1.' };
++const body = (paymentMethod: string) => ({
++  customerName: 'Teszt Vásárló', customerEmail: 'test@example.invalid', phoneNumber: '+36201234567',
++  billingAddress: { zipCode: '8200', city: 'Veszprém', address: 'Másik teszt utca 1.' },
++  shippingMethod: 'parcel-locker', shippingCarrier: 'mpl', paymentMethod,
++  pickupPoint: mplPoint, parcelLocker: { selected: mplPoint.id, point: mplPoint },
++  items: [{ variantId: 6, weightKg: '5', quantity: 1, price: 3750 },
++    { variantId: 15, weightKg: '25', quantity: 1, price: 18750 }],
++  subtotal: 22500, shippingCost: 1500, paymentFee: 370, total: 24370,
++  maxWeightPerPackage: 30, packageCount: 1,
++});
++
++describe('MPL oversized retail pack checkout regression', () => {
++  const originalEnv = { ...process.env };
++  let orders: OrdersService;
++  let create: jest.SpyInstance;
++  let email: jest.SpyInstance;
++  let fetchMock: jest.SpyInstance;
++
++  beforeEach(() => {
++    process.env.SIMPLEPAY_ENABLED = 'true';
++    process.env.SIMPLEPAY_MERCHANT_ID = 'test-only';
++    process.env.SIMPLEPAY_SECRET_KEY = 'test-only';
++    const variants = [{ id: 6, weightKg: 5, price: 3750 }, { id: 15, weightKg: 25, price: 18750 }]
++      .map(value => ({ ...value, productId: 5, isDisabled: false,
++        product: { name: 'SIMA', isActive: true, isTemporarilyOutOfStock: false, images: [] } }));
++    const prisma = { variant: { findMany: jest.fn().mockResolvedValue(variants) } };
++    orders = new OrdersService(prisma as never, {} as never, {} as never, {} as never);
++    create = jest.spyOn(orders, 'create').mockResolvedValue({ id: 1 } as never);
++    email = jest.spyOn(orders, 'sendInitialOrderEmails').mockResolvedValue({ emailStatus: 'SENT' });
++    fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true,
++      text: async () => JSON.stringify({ paymentUrl: 'https://example.invalid/payment', transactionId: 'TEST' }) } as Response);
++  });
++  afterEach(() => { jest.restoreAllMocks(); process.env = { ...originalEnv }; });
++
++  it.each(['cod', 'bank-transfer'])('rejects the 5 + 25 kg MPL locker order before creating or mailing a %s order', async paymentMethod => {
++    await expect(new CheckoutController(orders).sendOrderEmails(body(paymentMethod)))
++      .rejects.toThrow('20 kg-nál nehezebb kiszerelés');
++    expect(create).not.toHaveBeenCalled();
++    expect(email).not.toHaveBeenCalled();
++    expect(fetchMock).not.toHaveBeenCalled();
++  });
++
++  it('rejects the same order before contacting SimplePay', async () => {
++    await expect(new SimplePayService(orders).startPayment(body('card')))
++      .rejects.toThrow('20 kg-nál nehezebb kiszerelés');
++    expect(create).not.toHaveBeenCalled();
++    expect(fetchMock).not.toHaveBeenCalled();
++  });
++
++  it('uses canonical product weights to reject a client claiming both packs weigh 5 kg', async () => {
++    const payload = body('cod');
++    payload.items[1].weightKg = '5';
++    await expect(new CheckoutController(orders).sendOrderEmails(payload))
++      .rejects.toThrow('20 kg-nál nehezebb kiszerelés');
++    expect(create).not.toHaveBeenCalled();
++  });
++
++  it('preserves MPL home delivery and the original 4100 Ft shipping fee for these items', async () => {
++    const payload = { ...body('cod'), shippingMethod: 'home-delivery' };
++    const priced = await orders.withCurrentPrices(payload);
++    expect(priced).toMatchObject({ maxWeightPerPackage: 30, packageCount: 1,
++      shippingCost: 4100, paymentFee: 370, total: 26970 });
++  });
++
++  it('keeps GLS pickup at the separate 30 kg limit', async () => {
++    const payload = { ...body('cod'), shippingCarrier: 'gls',
++      pickupPoint: { ...mplPoint, provider: 'gls', type: 'parcel-locker' } };
++    expect(await orders.withCurrentPrices(payload)).toMatchObject({ maxWeightPerPackage: 30,
++      packageCount: 1, shippingCost: 2400, paymentFee: 370, total: 25270 });
++  });
++
++  it.each(['cod', 'card'])('charges a valid 6 × 5 kg order for two MPL parcels with %s', async paymentMethod => {
++    const payload = { ...body(paymentMethod), items: [{ variantId: 6, weightKg: '5', quantity: 6, price: 3750 }] };
++    if (paymentMethod === 'card') {
++      await new SimplePayService(orders).startPayment(payload);
++      const request = JSON.parse(fetchMock.mock.calls[0][1].body as string);
++      expect(request.total).toBe(25500);
++      expect(create).toHaveBeenCalledWith(expect.objectContaining({ checkoutPayload: expect.objectContaining({
++        maxWeightPerPackage: 20, packageCount: 2, shippingCost: 3000, paymentFee: 0, total: 25500,
++      }) }));
++    } else {
++      await new CheckoutController(orders).sendOrderEmails(payload);
++      expect(create).toHaveBeenCalledWith(expect.objectContaining({ checkoutPayload: expect.objectContaining({
++        maxWeightPerPackage: 20, packageCount: 2, shippingCost: 3000, paymentFee: 540, total: 26040,
++      }) }));
++    }
++  });
++});

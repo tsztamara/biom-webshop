@@ -73,4 +73,34 @@ describe('GLS shipping picker', () => {
     expect(component.pickupPrice('parcel-locker')).toBe(2400);
     expect(component.pickupPrice('parcel-shop')).toBe(2500);
   });
+
+  it('removes MPL automata/shop points from both map and list for a 25 kg retail pack', () => {
+    const fixture = TestBed.createComponent(GlsPreviewComponent);
+    fixture.componentRef.setInput('largestPackageWeightKg', 25);
+    const component = fixture.componentInstance;
+    const base = { name: 'Tesztpont', typeLabel: 'Pont', zipCode: '8200', city: 'Veszprém', address: 'Teszt utca 1.', latitude: null, longitude: null };
+    component.mplPoints.set((['CS', 'PP', 'PM'] as const).map(type => ({ ...base, provider: 'mpl', type, id: type })));
+    component.glsPoints.set([{ ...base, provider: 'gls', type: 'parcel-locker', id: 'GLS' }]);
+    expect(component.visiblePoints().map(point => point.id)).toEqual(['PM', 'GLS']);
+    expect(component.mapPoints().map(point => point.id)).toEqual(['PM', 'GLS']);
+    component.selectPoint(component.mplPoints()[0]);
+    expect(component.selectedPoint()).toBeNull();
+    component.selectPoint(component.glsPoints()[0]);
+    expect(component.selectedPoint()?.id).toBe('GLS');
+  });
+
+  it('clears a previously selected MPL automata when a 25 kg pack enters the cart', () => {
+    const fixture = TestBed.createComponent(GlsPreviewComponent);
+    const component = fixture.componentInstance;
+    const point = { provider: 'mpl' as const, id: 'CS', name: 'Teszt automata', type: 'CS' as const,
+      typeLabel: 'Automata', zipCode: '8200', city: 'Veszprém', address: 'Teszt utca 1.', latitude: null, longitude: null };
+    const selected = vi.fn();
+    component.pointChange.subscribe(selected);
+    component.selectPoint(point);
+    expect(component.selectedPoint()?.id).toBe('CS');
+    fixture.componentRef.setInput('largestPackageWeightKg', 25);
+    fixture.detectChanges();
+    expect(component.selectedPoint()).toBeNull();
+    expect(selected).toHaveBeenLastCalledWith(null);
+  });
 });

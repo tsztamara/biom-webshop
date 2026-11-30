@@ -47,7 +47,7 @@ describe('Checkout shipping restrictions', () => {
     expect(component.submitError()).toContain('átvételi pontot');
   });
 
-  it('allows 25 kg packages and applies the 30 kg pickup-point limit', () => {
+  it('keeps the separate post-office 30 kg limit', () => {
     component.cartItems.set([item('25,00')]);
     fixture.detectChanges();
     component.setShippingMethod('post-office');
@@ -57,7 +57,7 @@ describe('Checkout shipping restrictions', () => {
     expect(component.packageCount()).toBe(2);
   });
 
-  it('calculates pickup-point prices per 30 kg parcel', () => {
+  it('calculates MPL automata/shop prices per 20 kg parcel and post-office prices per 30 kg parcel', () => {
     component.cartItems.set([item('5', 7)]);
     for (const type of ['CS', 'PP', 'PM'] as const) {
       component.onPickupPointChange({
@@ -77,6 +77,49 @@ describe('Checkout shipping restrictions', () => {
     });
     expect(component.packageCount()).toBe(1);
     expect(component.shippingCost()).toBe(2400);
+  });
+
+  it.each(['cod', 'bank-transfer', 'card'] as const)('blocks a 5 + 25 kg MPL pickup order with %s before any order/payment API call', async paymentMethod => {
+    component.cartItems.set([item('5'), { ...item('25'), variantId: 2 }]);
+    component.onShippingSelection({ category: 'pickup-point', carrier: 'mpl' });
+    component.setPaymentMethod(paymentMethod);
+    await component.submit();
+    expect(component.shippingRestriction()).toContain('20 kg-nál nehezebb');
+    expect(component.packageLimitWarning()).toBe('');
+    expect(sendOrderEmails).not.toHaveBeenCalled();
+    expect(startSimplePayPayment).not.toHaveBeenCalled();
+  });
+
+  it('rechecks the restriction after canonical cart weights are refreshed', async () => {
+    component.cartItems.set([item('5')]);
+    component.onPickupPointChange({ provider: 'mpl', id: 'TEST', name: 'Teszt automata', type: 'CS',
+      typeLabel: 'Csomagautomata', zipCode: '8200', city: 'Veszprém', address: 'Teszt utca 1.', latitude: null, longitude: null });
+    component.checkoutForm.patchValue({ customerName: 'Teszt Elek', customerEmail: 'test@example.invalid',
+      phoneNumber: '+36201234567', zipCode: '8200', city: 'Veszprém', address: 'Teszt utca 2.',
+      acceptTerms: true, acceptPrivacy: true });
+    items.set([item('5'), { ...item('25'), variantId: 2 }]);
+    await component.submit();
+    expect(component.submitError()).toContain('20 kg-nál nehezebb');
+    expect(component.isSubmitting()).toBe(false);
+    expect(sendOrderEmails).not.toHaveBeenCalled();
+    expect(startSimplePayPayment).not.toHaveBeenCalled();
+  });
+
+  it('allows two MPL parcels made from 5 kg units and keeps GLS pickup separately available', () => {
+    component.cartItems.set([item('5', 6)]);
+    const point = { id: 'TEST', name: 'Teszt automata', typeLabel: 'Automata', zipCode: '8200',
+      city: 'Veszprém', address: 'Teszt utca 1.', latitude: null, longitude: null };
+    component.onPickupPointChange({ ...point, provider: 'mpl', type: 'CS' });
+    expect(component.maxWeightPerPackage()).toBe(20);
+    expect(component.packageCount()).toBe(2);
+    expect(component.shippingCost()).toBe(3000);
+    expect(component.shippingRestriction()).toBe('');
+    component.cartItems.set([item('5'), { ...item('25'), variantId: 2 }]);
+    component.onPickupPointChange({ ...point, provider: 'gls', type: 'parcel-locker' });
+    expect(component.maxWeightPerPackage()).toBe(30);
+    expect(component.packageCount()).toBe(1);
+    expect(component.shippingCost()).toBe(2400);
+    expect(component.shippingRestriction()).toBe('');
   });
 
   it.each([

@@ -2,6 +2,7 @@ import { AfterViewChecked, AfterViewInit, Component, computed, effect, ElementRe
 import { Map as MapLibreMap, Marker, NavigationControl, LngLatBounds, getVersion, setWorkerUrl, type StyleSpecification } from 'maplibre-gl';
 import { CheckoutService, MplPoint, PickupPoint, PickupPointProvider } from '../../services/checkout';
 import { normalizeGlsDeliveryPoint } from '../../models/gls-shipping';
+import { MPL_PICKUP_MAX_KG } from '../../utils/shipping-limits';
 
 export type ShippingCategory = 'home-delivery' | 'pickup-point' | 'personal-pickup';
 export type HomeDeliveryCarrier = 'mpl' | 'gls';
@@ -53,6 +54,9 @@ interface GlsDirectoryItem {
 
           @if (category() === option.category && option.category === 'pickup-point') {
         <div class="pickup-panel">
+          @if (largestPackageWeightKg() > mplPickupMaxKg) {
+            <p class="pickup-status" role="status">A kosárban 20 kg-nál nehezebb kiszerelés van. Ehhez MPL automata és MPL CsomagPont nem választható; ezek a pontok nem jelennek meg a találatok között.</p>
+          }
           <div class="pickup-search-row">
             <label class="pickup-search"><span>Keresés</span><input type="search" [value]="query()" (input)="setQuery($any($event.target).value)" (keydown.enter)="$event.preventDefault(); search()" placeholder="Irányítószám, város vagy cím" /></label>
             <button type="button" class="pickup-search-button" [disabled]="isSearching()" (click)="search()"><i class="bi bi-search" aria-hidden="true"></i> Keresés</button>
@@ -198,6 +202,8 @@ export class GlsPreviewComponent implements AfterViewInit, AfterViewChecked, OnD
     layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
   };
   readonly shippingWeightKg = input(0);
+  readonly largestPackageWeightKg = input(0);
+  readonly mplPickupMaxKg = MPL_PICKUP_MAX_KG;
   readonly mplHomePrice = input<number | null>(null);
   readonly glsHomePrice = input<number | null>(null);
   readonly billingZipCode = input('');
@@ -215,6 +221,13 @@ export class GlsPreviewComponent implements AfterViewInit, AfterViewChecked, OnD
   readonly glsPoints = signal<PickupPoint[]>([]);
   readonly glsDirectory = signal<PickupPoint[]>([]);
   readonly selectedPoint = signal<PickupPoint | null>(null);
+  private readonly weightRestrictionEffect = effect(() => {
+    const selected = this.selectedPoint();
+    if (selected && !this.isPointAvailable(selected)) {
+      this.selectedPoint.set(null);
+      this.pointChange.emit(null);
+    }
+  });
   readonly viewMode = signal<'map' | 'list'>('map');
   readonly isSearching = signal(false);
   readonly hasSearched = signal(false);
@@ -243,6 +256,7 @@ export class GlsPreviewComponent implements AfterViewInit, AfterViewChecked, OnD
     const filter = this.pickupFilter();
     const all = [...this.mplPoints(), ...this.glsPoints()];
     return all.filter((point) => {
+      if (!this.isPointAvailable(point)) return false;
       if (filter === 'mpl-post-office') return point.provider === 'mpl' && point.type === 'PM';
       if (filter === 'mpl-parcel-shop') return point.provider === 'mpl' && point.type === 'PP';
       if (filter === 'mpl-locker') return point.provider === 'mpl' && point.type === 'CS';
@@ -434,11 +448,17 @@ export class GlsPreviewComponent implements AfterViewInit, AfterViewChecked, OnD
   }
 
   selectPoint(point: PickupPoint): void {
+    if (!this.isPointAvailable(point)) return;
     this.selectedPoint.set(point);
     this.updateMarkerSelection();
     this.pointChange.emit(point);
     this.selectionChange.emit({ category: 'pickup-point', carrier: point.provider });
     this.activeChange.emit(point.provider === 'gls');
+  }
+
+  private isPointAvailable(point: PickupPoint): boolean {
+    return !(point.provider === 'mpl' && (point.type === 'CS' || point.type === 'PP') &&
+      this.largestPackageWeightKg() > MPL_PICKUP_MAX_KG);
   }
 
   formatPrice(value: number | null): string { return value === null || !Number.isFinite(value) ? 'Díj egyeztetés alatt' : value === 0 ? 'Ingyenes' : value.toLocaleString('hu-HU') + ' Ft'; }

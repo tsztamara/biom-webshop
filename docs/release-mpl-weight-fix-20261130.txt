@@ -1,0 +1,42 @@
+BIOM – MPL SÚLYKORLÁT JAVÍTÁSA – 2026.11.30. v12
+
+Ok: az MPL automata és CsomagPont ugyanazt a 30 kg-os csomaghatárt
+használta, mint a GLS átvételi pont. Emiatt a 25 + 5 kg-os kosár egyetlen
+MPL automatás csomagként is leadható volt. Az utánvétdíj külön számítás.
+
+Javítás:
+- MPL automata (CS) és CsomagPont (PP): 20 kg/csomag.
+- A 25 kg-os kiszerelés nem bontható szét; ezekre a pontokra nem rendelhető.
+  A felület elrejti a nem választható pontokat, törli az időközben
+  érvénytelenné vált választást, és a szerver is elutasítja a rendelést.
+- A szerver a termékadatbázisban szereplő súlyt veszi figyelembe, nem
+  fogadja el a böngésző által küldött csomagszámot vagy súlyhatárt.
+- Több kisebb kiszerelésnél a 20 kg fölötti rendelés több csomagban mehet.
+- GLS pontok: továbbra is 30 kg/csomag. Postán maradó: a korábbi külön
+  30 kg-os szabály marad. Házhozszállítás és a díjtáblák megmaradnak.
+
+Ellenőrzés:
+- 71 frontend-teszt, 247 API-teszt és mindkét production build sikeres.
+- 25 + 5 kg MPL automata/CsomagPont: elutasítás utánvétnél, utalásnál,
+  illetve SimplePay indítása előtt; rendelés vagy e-mail nem jön létre.
+- Hamisított 5 kg-os böngészőadat mellett is elutasítja a valódi 25 kg-ot.
+- 6 x 5 kg MPL automata: 2 csomag, 3000 Ft szállítás, utánvétnél 540 Ft
+  kezelési díj; kártyánál 25500 Ft teljes összeg (22500 Ft termékérték).
+- 25 + 5 kg MPL házhoz: 4100 Ft szállítás, 370 Ft utánvét.
+- 25 + 5 kg GLS automata: 1 csomag, 2400 Ft szállítás, 370 Ft utánvét.
+- Helyi böngészős ellenőrzés tesztkosárral és teszt MPL pontokkal:
+  a 25 kg-os zsákhoz az MPL CS/PP pontok nem jelennek meg, GLS/PM marad;
+  6 x 5 kg-nál az MPL automata választható és két csomagot jelez.
+  Éles rendelés, fizetés vagy levélküldés nem történt.
+
+Forrás: https://www.posta.hu/static/internet/download/MPLAPI_integracios_javaslat_belfold.pdf
+
+Kiadás:
+A webshop a legutóbbi összevont forrásból készült, a workshopokkal és
+ajándékkártyákkal együtt. Az API a v10 éles alapot és ezt a javítást
+tartalmazza. A még fejlesztés alatt álló fuvarozói automatizálás nem
+került bele. Adatbázis- és adminmódosítás nem kell.
+
+A ZIP-ek elkészítése nem módosítja az éles oldalt vagy a korábbi rendelést.
+A már leadott rendeléshez másik szállítási módot kell egyeztetni.
+Az API forrásjavítását az api-mpl-weight-fix-20261130.patch is megőrzi.

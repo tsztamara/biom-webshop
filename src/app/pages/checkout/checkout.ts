@@ -22,6 +22,7 @@ import { AuthService } from '../../services/auth';
 import { netFromGross, vatFromGross } from '../../utils/vat';
 import { NewsletterService } from '../../services/newsletter';
 import { hungarianPhoneNumberValidator } from '../../utils/phone-validator';
+import { MPL_PICKUP_MAX_KG, shippingWeightLimit } from '../../utils/shipping-limits';
 
 @Component({
   selector: 'app-checkout',
@@ -149,6 +150,10 @@ export class CheckoutComponent implements OnInit {
   }
 
   async submit(): Promise<void> {
+    if (this.shippingRestriction()) {
+      this.submitError.set(this.shippingRestriction());
+      return;
+    }
     if (this.shippingSelectionMissing()) {
       this.submitError.set('A folytatáshoz válassz egy átvételi pontot a térképen.');
       return;
@@ -180,6 +185,13 @@ export class CheckoutComponent implements OnInit {
           'A kosár tartalma időközben megváltozott, ezért frissítettük. Nézd át a kosarat, mielőtt leadod a rendelést.',
         );
         await this.router.navigate(['/kosar']);
+        return;
+      }
+
+      // Prices and weights are refreshed before submission; enforce the limit again.
+      if (this.shippingRestriction()) {
+        this.isSubmitting.set(false);
+        this.submitError.set(this.shippingRestriction());
         return;
       }
 
@@ -444,19 +456,16 @@ export class CheckoutComponent implements OnInit {
 
   billableShippingWeight = computed(() => this.totalProductWeight());
 
-  maxWeightPerPackage = computed(() => {
-    switch (this.selectedShippingMethod()) {
-      case 'home-delivery':
-        return this.glsshippingCarrier() === 'mpl' ? 30 : 27;
+  largestPackageWeightKg = computed(() => Math.max(0, ...this.cartItems().map(item =>
+    Number(String(item.weightKg).replace(',', '.')) || 0)));
 
-      case 'parcel-locker':
-      case 'post-office':
-        return 30;
+  shippingRestriction = computed(() =>
+    this.selectedShippingMethod() === 'parcel-locker' && this.glsshippingCarrier() === 'mpl' &&
+    this.largestPackageWeightKg() > MPL_PICKUP_MAX_KG
+      ? 'A kosárban 20 kg-nál nehezebb kiszerelés van, amelyet MPL automatába vagy MPL CsomagPontra nem tudunk küldeni. Válassz másik szállítási módot.'
+      : '');
 
-      default:
-        return null;
-    }
-  });
+  maxWeightPerPackage = computed(() => shippingWeightLimit(this.selectedShippingMethod(), this.glsshippingCarrier()));
 
   packageCount = computed(() => {
     const maxWeight = this.maxWeightPerPackage();
@@ -471,6 +480,7 @@ export class CheckoutComponent implements OnInit {
   exceedsSinglePackageLimit = computed(() => this.packageCount() > 1);
 
   packageLimitWarning = computed(() => {
+    if (this.shippingRestriction()) return '';
     const maxWeight = this.maxWeightPerPackage();
 
     if (!maxWeight || !this.exceedsSinglePackageLimit()) {
@@ -549,6 +559,11 @@ export class CheckoutComponent implements OnInit {
   }
 
   onPickupPointChange(point: PickupPoint | null): void {
+    if (point?.provider === 'mpl' && (point.type === 'CS' || point.type === 'PP') &&
+        this.largestPackageWeightKg() > MPL_PICKUP_MAX_KG) {
+      this.submitError.set('A 20 kg-nál nehezebb kiszerelésekhez válassz másik szállítási módot.');
+      return;
+    }
     this.selectedPickupPoint.set(point);
     if (!point) {
       this.clearSelectedMplPoint();
@@ -684,6 +699,10 @@ export class CheckoutComponent implements OnInit {
   }
 
   selectMplPoint(point: MplPoint): void {
+    if ((point.type === 'CS' || point.type === 'PP') && this.largestPackageWeightKg() > MPL_PICKUP_MAX_KG) {
+      this.submitError.set('A 20 kg-nál nehezebb kiszerelésekhez válassz másik szállítási módot.');
+      return;
+    }
     this.selectedMplPoint.set(point);
     this.selectedPickupPoint.set({ ...point, provider: 'mpl' });
     this.checkoutForm.controls.selectedParcelLocker.setValue(point.id);
