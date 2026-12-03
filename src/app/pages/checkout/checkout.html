@@ -589,7 +589,7 @@
 
       @if (couponDiscount() > 0) {
         <div class="summary-row discount-row">
-          <span>Kuponkedvezmény</span>
+          <span>{{ appliedCoupon()?.kind === 'FLOUR_GIFT' ? 'Liszt-ajándékkártya' : 'Kuponkedvezmény' }}</span>
           <span>-{{ couponDiscount() }} Ft</span>
         </div>
       }
@@ -624,7 +624,7 @@
       </div>
 
       <div class="coupon-box">
-        <label for="coupon-code">Kuponkód</label>
+        <label for="coupon-code">Kupon- vagy liszt-ajándékkártyakód</label>
         <div class="coupon-input">
           <input
             id="coupon-code"

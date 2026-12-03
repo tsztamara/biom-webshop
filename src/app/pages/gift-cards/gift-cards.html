@@ -1,17 +1,23 @@
 <main class="gift-page">
-  <a routerLink="/workshopok">Vissza a workshopokhoz</a>
-  <header><p class="eyebrow">BIOM · Ajándékkártya</p><h1>Ajándékozz közös sütést!</h1><p>Egy élmény, amit a megajándékozott választ ki. Az ajándékkártya bármely elérhető BIOM workshopra felhasználható.</p></header>
+  <a [routerLink]="flour ? '/termekek' : '/workshopok'">{{ flour ? 'Vissza a webshophoz' : 'Vissza a workshopokhoz' }}</a>
+  <header><p class="eyebrow">BIOM · Ajándékkártya</p><h1>{{ flour ? 'Liszt-ajándékkártya' : 'Ajándékozz közös sütést!' }}</h1><p>{{ flour ? 'Te választod az összeget, a megajándékozott a lisztet. Kizárólag a webshop lisztjeire váltható be, szállításra és egyéb termékekre nem.' : 'Egy élmény, amit a megajándékozott választ ki. Az ajándékkártya bármely elérhető BIOM workshopra felhasználható.' }}</p></header>
   @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
   @if (info()) { <section class="notice" role="status"><p>{{ info() }}</p></section> }
   @if (reference() && !result()?.success && result()?.paymentStatus !== 'AWAITING_TRANSFER') { <div class="actions"><button [disabled]="busy()" (click)="check()">Állapot ellenőrzése</button><button [disabled]="busy()" (click)="pay()">Fizetés folytatása</button></div> }
   @if (loading()) { <p>Betöltés…</p> }
   @if (!reference()) {
     <div class="products">@for (product of products(); track product.id) { <button class="gift-product" type="button" (click)="select(product)">@if (product.imageUrl) { <img class="gift-product-image" [src]="product.imageUrl" alt="" loading="lazy" /> }<span>{{ product.title }}</span><strong>{{ product.amountHuf.toLocaleString('hu-HU') }} Ft</strong><small>Érvényes {{ product.validityMonths }} hónapig a fizetéstől</small></button> }</div>
-    @if (!loading() && !products().length) { <p>Jelenleg nincs megvásárolható ajándékkártya.</p> }
-    @if (products().length) {
-      <section class="purchase" id="gift-purchase"><h2>Ajándékkártya vásárlása</h2><p>A kártyát kérheted a saját vagy közvetlenül a megajándékozott e-mail-címére. A vásárlási visszaigazolást te kapod. Igény esetén nyomtatott kártyát is küldünk, ingyenes postázással. A vásárlás nem foglal workshop-férőhelyet.</p>
+    @if (!flour && !loading() && !products().length) { <p>Jelenleg nincs megvásárolható ajándékkártya.</p> }
+    @if (flour || products().length) {
+      <section class="purchase" id="gift-purchase"><h2>Ajándékkártya vásárlása</h2><p>A kártyát kérheted a saját vagy közvetlenül a megajándékozott e-mail-címére. A vásárlási visszaigazolást te kapod. Igény esetén nyomtatott kártyát is küldünk, ingyenes postázással. {{ flour ? 'A kártya a fizetés beérkezésétől 12 hónapig érvényes.' : 'A vásárlás nem foglal workshop-férőhelyet.' }}</p>
       <form [formGroup]="form" (ngSubmit)="submit()"><fieldset [disabled]="busy()">
+        @if (flour) {
+          <label for="flour-gift-amount">Ajándékkártya értéke (Ft) *</label>
+          <input id="flour-gift-amount" type="number" formControlName="amountHuf" min="1" max="1000000" step="1" aria-describedby="flour-amount-help" />
+          <small id="flour-amount-help">Tetszőleges egész összeg, 1–1 000 000 Ft között. A megmaradt egyenleg később is felhasználható.</small>
+        } @else {
         <label for="gift-product">Érték *</label><select id="gift-product" formControlName="productId"><option value="">Válassz ajándékkártyát</option>@for (p of products(); track p.id) { <option [value]="p.id">{{ p.amountHuf.toLocaleString('hu-HU') }} Ft · {{ p.validityMonths }} hónap</option> }</select>
+        }
 <label for="gift-name">Teljes név *</label><input id="gift-name" type="text" formControlName="name" autocomplete="name" maxlength="100" [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid" />
 <label for="gift-email">E-mail-cím *</label><input id="gift-email" type="email" formControlName="email" autocomplete="email" maxlength="150" [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid" />
 <label for="gift-phoneNumber">Telefonszám *</label><input id="gift-phoneNumber" type="tel" formControlName="phoneNumber" autocomplete="tel" maxlength="30" [attr.aria-invalid]="form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid" />
@@ -46,7 +52,7 @@
         <h3>Fizetés</h3><p>Bankkártyával a SimplePay oldalán, vagy átutalással fizethetsz. Átutalásnál az ajándékkártyát csak az összeg beérkezésének ellenőrzése után küldjük el e-mailben.</p><label class="check"><input type="radio" formControlName="paymentMethod" value="bank-transfer" (change)="paymentChanged()" /> Átutalás</label><label class="check"><input type="radio" formControlName="paymentMethod" value="card" [attr.disabled]="!cardEnabled() ? '' : null" (change)="paymentChanged()" /> Bankkártya – SimplePay</label>
         @if (form.controls.paymentMethod.value === 'card') { <label class="check"><input type="checkbox" formControlName="simplePayConsent" /><span>Tudomásul veszem, hogy Schmidt Norbert (7754 Bóly, Ybl Miklós utca 9.) a megadott e-mail-címemet a SimplePay Zrt. részére átadja a fizetés lebonyolításához. Az adatfeldolgozás részletei a <a href="https://simplepay.hu/adatkezelesi-tajekoztatok/" target="_blank" rel="noopener">SimplePay adatkezelési tájékoztatójában</a> olvashatók. *</span></label> }
         <label class="check"><input type="checkbox" formControlName="consent" /><span>Megismertem az <a routerLink="/adatkezeles" target="_blank">adatkezelési tájékoztatót</a>, és hozzájárulok az adataim kezeléséhez a vásárlás kapcsán. *</span></label>
-        <p>A kártya a fizetés beérkezése után aktiválódik. A megmaradt egyenleg az érvényességi időn belül további workshopra használható; a különbözet átutalással vagy bankkártyával rendezhető.</p>
+        <p>A kártya a fizetés beérkezése után aktiválódik. A megmaradt egyenleg az érvényességi időn belül {{ flour ? 'további lisztvásárlásra' : 'további workshopra' }} használható; a különbözet átutalással vagy bankkártyával rendezhető.</p>
         <button type="submit">{{ busy() ? 'Feldolgozás…' : 'Ajándékkártya megrendelése' }}</button>
       </fieldset></form></section>
     }

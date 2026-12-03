@@ -11,7 +11,7 @@ export class GiftCardsService {
   private readonly url = 'https://api.biomliszt.hu/workshop-gift-cards';
   products() { return this.http.get<GiftProduct[]>(`${this.url}/products`); }
   preview(giftCardCode: string, workshopId: number) { return this.http.post<GiftPreview>(`${this.url}/preview`, { giftCardCode, workshopId }); }
-  purchase(payload: WorkshopRegistrationPayload & GiftDelivery & { productId: number; recipientName: string; recipientEmail?: string; message: string }) { return this.http.post<GiftStatus>(`${this.url}/purchase`, payload); }
+  purchase(payload: WorkshopRegistrationPayload & GiftDelivery & { productId?: number; kind?: 'WORKSHOP' | 'FLOUR'; amountHuf?: number; recipientName: string; recipientEmail?: string; message: string }) { return this.http.post<GiftStatus>(`${this.url}/purchase`, payload); }
   status(reference: string, token: string) { return this.http.get<GiftStatus>(`${this.url}/payments/${encodeURIComponent(reference)}/status`, { headers: { 'X-Workshop-Token': token } }); }
   start(reference: string, token: string) { return this.http.post<GiftStatus>(`${this.url}/payments/${encodeURIComponent(reference)}/start`, { returnBaseUrl: window.location.origin }, { headers: { 'X-Workshop-Token': token } }); }
 }

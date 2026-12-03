@@ -47,3 +47,10 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Release outputs and local/private data
+/deploy-packages/
+/release-output/
+/uploads/
+.env.*
+!.env.example

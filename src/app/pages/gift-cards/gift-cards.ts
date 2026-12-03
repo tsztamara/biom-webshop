@@ -13,6 +13,7 @@ export class GiftCardsComponent implements OnInit, OnDestroy {
   private readonly workshops = inject(WorkshopsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly flour = this.route.snapshot.data['giftKind'] === 'FLOUR';
   private readonly seo = inject(SeoService);
   private readonly fb = inject(FormBuilder);
   @ViewChild('successDialog') dialog?: ElementRef<HTMLDialogElement>;
@@ -30,6 +31,7 @@ export class GiftCardsComponent implements OnInit, OnDestroy {
   readonly form = this.fb.nonNullable.group({
     deliveryMethod: ['email' as 'email' | 'post'], shippingName: ['', Validators.maxLength(100)], shippingCountry: ['Magyarország', Validators.maxLength(100)], shippingZipCode: ['', Validators.maxLength(20)], shippingCity: ['', Validators.maxLength(100)], shippingAddress: ['', Validators.maxLength(190)],
 
+    amountHuf: [10000, [Validators.required, Validators.min(1), Validators.max(1000000), Validators.pattern(/^\d+$/)]],
     productId: ['', Validators.required], name: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]],
     email: ['', [Validators.required, Validators.email, Validators.maxLength(150)]], phoneNumber: ['', [Validators.required, phoneNumberValidator, Validators.maxLength(30)]],
     billingZipCode: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(20)]], billingCity: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(100)]], billingAddress: ['', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(190)]],
@@ -50,8 +52,13 @@ export class GiftCardsComponent implements OnInit, OnDestroy {
     this.form.patchValue({ shippingName: value.name, shippingCountry: 'Magyarország', shippingZipCode: value.billingZipCode, shippingCity: value.billingCity, shippingAddress: value.billingAddress });
   }
   ngOnInit() {
-    this.seo.update('Workshop-ajándékkártya – BIOM', 'Ajándékozz közös sütést! Értékalapú ajándékkártya bármely BIOM workshopra.', { path: '/workshop-ajandekkartya' });
-    this.api.products().subscribe({ next: products => { this.products.set(products); this.loading.set(false); }, error: () => { this.error.set('Az ajándékkártyákat most nem sikerült betölteni. Frissítsd az oldalt.'); this.loading.set(false); } });
+    this.seo.update(this.flour ? 'Liszt-ajándékkártya – BIOM' : 'Workshop-ajándékkártya – BIOM', this.flour ? 'Ajándékkártya tetszőleges egész forintösszeggel, kizárólag BIOM lisztekre.' : 'Ajándékozz közös sütést!', { path: this.flour ? '/liszt-ajandekkartya' : '/workshop-ajandekkartya' });
+    if (this.flour) { this.form.controls.productId.clearValidators(); this.form.controls.productId.updateValueAndValidity(); this.loading.set(false); }
+    else this.form.controls.amountHuf.clearValidators();
+    if (!this.flour) this.api.products().subscribe({ next: products => { this.products.set(products);
+      const selected = this.route.snapshot.queryParamMap.get('product');
+      if (products.some(product => String(product.id) === selected)) this.form.controls.productId.setValue(selected!);
+      this.loading.set(false); }, error: () => { this.error.set('Az ajándékkártyákat most nem sikerült betölteni. Frissítsd az oldalt.'); this.loading.set(false); } });
     this.workshops.config().subscribe({ next: c => this.cardEnabled.set(c.enabled), error: () => {} });
     const reference = this.route.snapshot.queryParamMap.get('giftPayment');
     if (reference) {
@@ -85,14 +92,14 @@ export class GiftCardsComponent implements OnInit, OnDestroy {
     const value = this.form.getRawValue();
     if (value.paymentMethod === 'card' && !this.cardEnabled()) { this.error.set('A bankkártyás fizetés most nem elérhető.'); return; }
     // Retain a token across retries/reloads until this purchase is acknowledged.
-    this.token = sessionStorage.getItem('biom-gift-request') || crypto.randomUUID();
-    sessionStorage.setItem('biom-gift-request', this.token);
+    this.token = sessionStorage.getItem(this.flour ? 'biom-flour-request' : 'biom-gift-request') || crypto.randomUUID();
+    sessionStorage.setItem(this.flour ? 'biom-flour-request' : 'biom-gift-request', this.token);
     this.busy.set(true);
     try {
-      const response = await firstValueFrom(this.api.purchase({ ...value, productId: Number(value.productId), requestToken: this.token }));
+      const response = await firstValueFrom(this.api.purchase({ ...value, kind: this.flour ? 'FLOUR' : 'WORKSHOP', amountHuf: this.flour ? Number(value.amountHuf) : undefined, productId: this.flour ? undefined : Number(value.productId), requestToken: this.token }));
       this.reference.set(response.reference); this.result.set(response);
       sessionStorage.setItem(`biom-gift-payment-${response.reference}`, this.token);
-      sessionStorage.removeItem('biom-gift-request');
+      sessionStorage.removeItem(this.flour ? 'biom-flour-request' : 'biom-gift-request');
       if (response.success || response.paymentStatus === 'AWAITING_TRANSFER') this.show(response);
       else { this.busy.set(false); await this.pay(); }
     } catch (error) { this.error.set(this.message(error)); }

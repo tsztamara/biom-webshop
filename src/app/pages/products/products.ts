@@ -1,3 +1,6 @@
+import { RouterLink } from '@angular/router';
+import { GiftCardsService, GiftProduct } from '../../services/gift-cards';
+import { WORKSHOPS_ENABLED } from '../../features';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 
 import { ProductCardComponent } from '../../components/product-card/product-card';
@@ -8,7 +11,7 @@ import { smoothScrollToElement } from '../../utils/smooth-scroll';
 
 @Component({
   selector: 'app-products',
-  imports: [ProductCardComponent],
+  imports: [ProductCardComponent, RouterLink],
   templateUrl: './products.html',
   styleUrl: './products.scss',
 })
@@ -16,6 +19,10 @@ export class ProductsComponent implements OnInit {
   private readonly productsService = inject(ProductsService);
   private readonly seo = inject(SeoService);
 
+  private readonly gifts = inject(GiftCardsService);
+  readonly giftProducts = signal<GiftProduct[]>([]);
+  readonly giftLoadError = signal(false);
+  readonly workshopsEnabled = WORKSHOPS_ENABLED;
   products = signal<Product[]>([]);
   categories = computed(() => {
     const groups = {
@@ -62,6 +69,10 @@ export class ProductsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.workshopsEnabled) this.gifts.products().subscribe({
+      next: products => this.giftProducts.set(products),
+      error: () => this.giftLoadError.set(true),
+    });
     this.seo.update(
       'Kenyérlisztek, BIO termékek és malomtermékek – BIOM',
       'Válogass prémium kenyérlisztjeink, BIO termékeink és további malomtermékeink között. Saját termesztésű búzából, gondosan őrölve.',

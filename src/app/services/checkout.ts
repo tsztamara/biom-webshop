@@ -82,6 +82,8 @@ export interface CheckoutEmailPayload {
 }
 
 export interface CouponValidationResponse {
+  kind?: 'FLOUR_GIFT';
+  balanceHuf?: number;
   code: string;
   discountPercent: number;
   minimumOrderAmount?: number | null;

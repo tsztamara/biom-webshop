@@ -230,7 +230,7 @@ export class CheckoutComponent implements OnInit {
       note: formValue.note ?? '',
 
       shippingMethod: formValue.shippingMethod ?? '',
-      paymentMethod: formValue.paymentMethod ?? '',
+      paymentMethod: this.appliedCoupon()?.kind === 'FLOUR_GIFT' && this.grandTotal() === 0 ? 'gift-card' : formValue.paymentMethod ?? '',
       couponCode: this.appliedCoupon()?.code,
       discountAmount: this.couponDiscount(),
 
@@ -271,7 +271,7 @@ export class CheckoutComponent implements OnInit {
     };
 
     const orderRequest =
-      formValue.paymentMethod === 'card'
+      formValue.paymentMethod === 'card' && payload.total > 0
         ? this.checkoutService.startSimplePayPayment(payload)
         : this.checkoutService.sendOrderEmails(payload);
 
@@ -640,7 +640,7 @@ export class CheckoutComponent implements OnInit {
         this.appliedCoupon.set(coupon);
         this.checkoutForm.controls.couponCode.setValue(coupon.code);
         this.couponMessage.set(
-          coupon.productName
+          coupon.kind === 'FLOUR_GIFT' ? `${coupon.discountAmount} Ft ajándékkártya-egyenleget használunk fel a lisztekre. A fennmaradó egyenleg: ${(coupon.balanceHuf ?? 0) - coupon.discountAmount} Ft.` : coupon.productName
             ? `${coupon.discountPercent}% kedvezményt érvényesítettünk erre a termékre: ${coupon.productName}.`
             : `${coupon.discountPercent}% kedvezményt érvényesítettünk a kosár termékeire.`,
         );

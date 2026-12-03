@@ -23,6 +23,7 @@ import { KenyerlelkeComponent } from './pages/kenyerlelke/kenyerlelke';
 import { KenyerlelkeRulesComponent } from './pages/kenyerlelke-rules/kenyerlelke-rules';
 
 export const routes: Routes = [
+  { path: 'liszt-ajandekkartya', data: { giftKind: 'FLOUR' }, loadComponent: () => import('./pages/gift-cards/gift-cards').then(m => m.GiftCardsComponent) },
   ...(GLS_PREVIEW_ENABLED ? [{ path: 'gls-elonezet', loadComponent: () => import('./components/gls-preview/gls-preview').then(m => m.GlsPreviewComponent) }] : []),
   ...(WORKSHOPS_ENABLED
     ? [{ path: 'workshop-ajandekkartya', loadComponent: () => import('./pages/gift-cards/gift-cards').then(m => m.GiftCardsComponent) }, { path: 'workshopok', loadComponent: () => import('./pages/workshops/workshops').then(m => m.WorkshopsComponent) }]

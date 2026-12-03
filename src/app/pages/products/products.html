@@ -8,7 +8,7 @@
       @for (category of categories(); track category.id) {
         <button type="button" (click)="scrollToCategory(category.id)">
           {{ category.title }}
-          <span>{{ category.products.length }}</span>
+          <span>{{ category.products.length + (category.id === 'egyeb' ? giftProducts().length + 1 : 0) }}</span>
         </button>
       }
     </nav>
@@ -25,14 +25,38 @@
           <p>{{ category.description }}</p>
         </header>
 
-        @if (category.products.length) {
+        @if (category.products.length || category.id === 'egyeb') {
           <div class="product-grid">
             @for (product of category.products; track product.id) {
               <app-product-card [product]="product"></app-product-card>
             }
+            @if (category.id === 'egyeb') {
+              <article class="gift-catalog-card">
+                <a class="gift-image" routerLink="/liszt-ajandekkartya"><span>BIOM<br />Liszt-ajándékkártya</span></a>
+                <div class="gift-content"><h3>Liszt-ajándékkártya</h3><p>Ajándékozz szabad választást a lisztjeink közül.</p><strong>Tetszőleges összeg</strong><small>Csak lisztekre váltható be. Érvényes a fizetéstől 12 hónapig.</small><a class="gift-buy" routerLink="/liszt-ajandekkartya">Összeg megadása és vásárlás</a></div>
+              </article>
+              @for (gift of giftProducts(); track gift.id) {
+                <article class="gift-catalog-card">
+                  <a class="gift-image" routerLink="/workshop-ajandekkartya" [queryParams]="{ product: gift.id }" [attr.aria-label]="gift.title">
+                    @if (gift.imageUrl) { <img [src]="gift.imageUrl" alt="" loading="lazy" /> }
+                    @else { <span aria-hidden="true">BIOM<br />Workshop-ajándékkártya</span> }
+                  </a>
+                  <div class="gift-content">
+                    <h3>{{ gift.title }}</h3>
+                    <p>Ajándék élmény bármely BIOM workshopra.</p>
+                    <strong>{{ gift.amountHuf.toLocaleString('hu-HU') }} Ft</strong>
+                    <small>Érvényes {{ gift.validityMonths }} hónapig a fizetéstől.</small>
+                    <a class="gift-buy" routerLink="/workshop-ajandekkartya" [queryParams]="{ product: gift.id }">Ajándékkártya vásárlása</a>
+                  </div>
+                </article>
+              }
+            }
           </div>
         } @else {
           <div class="empty-category">Hamarosan új termékek érkeznek ebbe a kategóriába.</div>
+        }
+        @if (category.id === 'egyeb' && giftLoadError()) {
+          <p role="status">Az ajándékkártyák listája most nem tölthető be. <a routerLink="/workshop-ajandekkartya">Workshop-ajándékkártyák megnyitása</a></p>
         }
       </section>
     }

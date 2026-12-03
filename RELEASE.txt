@@ -1,0 +1,9 @@
+Kiadási szabályok
+
+Az élesítés forrása a main ág egy rögzített commitja. A buildhez tiszta
+munkakönyvtár és npm ci-vel, package-lock.json alapján telepített függőségek kellenek.
+A webshop tároló scripts/package-main-release.py programja ellenőrzi a három
+main ágat, futtatja a teszteket/buildet, és commitazonosítókkal készít ZIP-eket.
+Az éles feltöltés külön lépés. .env, uploads és titkos adatok sosem kerülnek Gitbe
+vagy a kiadási csomagba. A mainbe nem kerül befejezetlen fuvarozói automatizálás.
+A korábbi .staging forrásmappák nem tekintendők kiadási forrásnak.

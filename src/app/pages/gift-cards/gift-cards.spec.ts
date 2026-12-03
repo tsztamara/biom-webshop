@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { GiftCardsComponent } from './gift-cards';
@@ -70,4 +70,25 @@ describe('Gift-card postal purchase', () => {
     expect(fixture.nativeElement.querySelector('.gift-product-image').getAttribute('src')).toContain('/uploads/gift-cards/test.png');
   });
 
+});
+
+
+describe('Flour gift purchase', () => {
+  it('renders a custom amount and submits a flour card without a workshop product', async () => {
+    const purchase = vi.fn(() => of({ reference: 'flour-test', success: false, paymentStatus: 'AWAITING_TRANSFER' }));
+    TestBed.configureTestingModule({ imports: [GiftCardsComponent], providers: [provideRouter([]),
+      { provide: ActivatedRoute, useValue: { snapshot: { data: { giftKind: 'FLOUR' }, queryParamMap: new Map() } } },
+      { provide: GiftCardsService, useValue: { purchase } },
+      { provide: WorkshopsService, useValue: { config: () => of({enabled: true}) } },
+      { provide: SeoService, useValue: { update: vi.fn() } },
+    ] });
+    const fixture = TestBed.createComponent(GiftCardsComponent); fixture.detectChanges();
+    const component = fixture.componentInstance;
+    expect(fixture.nativeElement.querySelector('#flour-gift-amount')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#gift-product')).toBeNull();
+    component.form.patchValue({ amountHuf: 12345, name: 'Teszt', email: 'test@example.invalid', phoneNumber: '+36301234567', billingZipCode: '7754', billingCity: 'Bóly', billingAddress: 'Test 1.', consent: true });
+    await component.submit();
+    expect(purchase).toHaveBeenCalledWith(expect.objectContaining({kind:'FLOUR',amountHuf:12345,productId:undefined}));
+    fixture.destroy();
+  });
 });
