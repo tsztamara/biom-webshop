@@ -463,9 +463,11 @@ export class CheckoutComponent implements OnInit {
     this.selectedShippingMethod() === 'parcel-locker' && this.glsshippingCarrier() === 'mpl' &&
     this.largestPackageWeightKg() > MPL_PICKUP_MAX_KG
       ? 'A kosárban 20 kg-nál nehezebb kiszerelés van, amelyet MPL automatába vagy MPL CsomagPontra nem tudunk küldeni. Válassz másik szállítási módot.'
-      : '');
+      : this.selectedShippingMethod() === 'parcel-locker' && this.glsshippingCarrier() === 'gls' && this.selectedPickupPoint()?.type === 'parcel-locker' && this.largestPackageWeightKg() > 20
+        ? 'A kosárban 20 kg-nál nehezebb kiszerelés van, amelyet GLS automatába nem tudunk küldeni. Válassz másik szállítási módot.'
+        : '');
 
-  maxWeightPerPackage = computed(() => shippingWeightLimit(this.selectedShippingMethod(), this.glsshippingCarrier()));
+  maxWeightPerPackage = computed(() => shippingWeightLimit(this.selectedShippingMethod(), this.glsshippingCarrier(), this.selectedPickupPoint()?.type));
 
   packageCount = computed(() => {
     const maxWeight = this.maxWeightPerPackage();

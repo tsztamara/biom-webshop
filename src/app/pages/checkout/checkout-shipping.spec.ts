@@ -75,8 +75,8 @@ describe('Checkout shipping restrictions', () => {
       typeLabel: 'GLS automata', zipCode: '7632', city: 'Pécs', address: 'Teszt utca 1.',
       latitude: 46.05, longitude: 18.23,
     });
-    expect(component.packageCount()).toBe(1);
-    expect(component.shippingCost()).toBe(2400);
+    expect(component.packageCount()).toBe(2);
+    expect(component.shippingCost()).toBe(4800);
   });
 
   it.each(['cod', 'bank-transfer', 'card'] as const)('blocks a 5 + 25 kg MPL pickup order with %s before any order/payment API call', async paymentMethod => {
@@ -115,11 +115,14 @@ describe('Checkout shipping restrictions', () => {
     expect(component.shippingCost()).toBe(3000);
     expect(component.shippingRestriction()).toBe('');
     component.cartItems.set([item('5'), { ...item('25'), variantId: 2 }]);
-    component.onPickupPointChange({ ...point, provider: 'gls', type: 'parcel-locker' });
+    component.onPickupPointChange({ ...point, provider: 'gls', type: 'parcel-shop' });
     expect(component.maxWeightPerPackage()).toBe(30);
     expect(component.packageCount()).toBe(1);
-    expect(component.shippingCost()).toBe(2400);
+    expect(component.shippingCost()).toBe(2500);
     expect(component.shippingRestriction()).toBe('');
+    component.onPickupPointChange({ ...point, provider: 'gls', type: 'parcel-locker' });
+    expect(component.maxWeightPerPackage()).toBe(20);
+    expect(component.shippingRestriction()).toContain('20 kg-nál nehezebb');
   });
 
   it.each([
