@@ -1,5 +1,6 @@
 <main class="gift-page">
   <a [routerLink]="flour ? '/termekek' : '/workshopok'">{{ flour ? 'Vissza a webshophoz' : 'Vissza a workshopokhoz' }}</a>
+  @if (flour) { <img class="flour-gift-image" src="/hero_2.jpg" alt="BIOM lisztek az ajándékkártyához" width="1600" height="1066" /> }
   <header><p class="eyebrow">BIOM · Ajándékkártya</p><h1>{{ flour ? 'Liszt-ajándékkártya' : 'Ajándékozz közös sütést!' }}</h1><p>{{ flour ? 'Te választod az összeget, a megajándékozott a lisztet. Kizárólag a webshop lisztjeire váltható be, szállításra és egyéb termékekre nem.' : 'Egy élmény, amit a megajándékozott választ ki. Az ajándékkártya bármely elérhető BIOM workshopra felhasználható.' }}</p></header>
   @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
   @if (info()) { <section class="notice" role="status"><p>{{ info() }}</p></section> }

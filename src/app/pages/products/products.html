@@ -32,7 +32,7 @@
             }
             @if (category.id === 'egyeb') {
               <article class="gift-catalog-card">
-                <a class="gift-image" routerLink="/liszt-ajandekkartya"><span>BIOM<br />Liszt-ajándékkártya</span></a>
+                <a class="gift-image" routerLink="/liszt-ajandekkartya"><img src="/hero_2.jpg" alt="BIOM liszt-ajándékkártya – lisztjeink" loading="lazy" /></a>
                 <div class="gift-content"><h3>Liszt-ajándékkártya</h3><p>Ajándékozz szabad választást a lisztjeink közül.</p><strong>Tetszőleges összeg</strong><small>Csak lisztekre váltható be. Érvényes a fizetéstől 12 hónapig.</small><a class="gift-buy" routerLink="/liszt-ajandekkartya">Összeg megadása és vásárlás</a></div>
               </article>
               @for (gift of giftProducts(); track gift.id) {
