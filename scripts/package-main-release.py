@@ -44,7 +44,17 @@ for file in ['package.json', 'package-lock.json']:
     shutil.copy2(repos['api']/file, api/file)
 for folder in ['@prisma', '.prisma']:
     shutil.copytree(repos['api']/'node_modules'/folder, api/'node_modules'/folder)
+# Normalize flat Nest output to the production start:prod / Passenger entry.
+# Copy the whole module tree, not only main.js, so relative imports stay current.
+if not (api/'dist/src/main.js').is_file():
+    if not (repos['api']/'dist/main.js').is_file():
+        raise SystemExit('Missing compiled API entry point')
+    shutil.copytree(repos['api']/'dist', api/'dist/src', ignore=shutil.ignore_patterns('*.tsbuildinfo'))
 (api/'dist/main.js').write_text("require('./src/main.js');\n")
+for required in ['dist/src/main.js', 'dist/src/app.module.js', 'dist/src/workshops/gift-cards.dto.js']:
+    if not (api/required).is_file():
+        raise SystemExit(f'Missing production module: {required}')
+
 shutil.copytree(repos['webshop']/'dist/biom-webshop/browser', out/'weboldal')
 shutil.copytree(repos['admin']/'dist/flour-inventory-admin/browser', out/'admin')
 shutil.copytree(repos['api']/'deployment/sql', out/'sql')
