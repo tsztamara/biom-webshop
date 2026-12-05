@@ -55,7 +55,7 @@ interface GlsDirectoryItem {
           @if (category() === option.category && option.category === 'pickup-point') {
         <div class="pickup-panel">
           @if (largestPackageWeightKg() > mplPickupMaxKg) {
-            <p class="pickup-status" role="status">A kosárban 20 kg-nál nehezebb kiszerelés van. Ehhez MPL automata és MPL CsomagPont nem választható; ezek a pontok nem jelennek meg a találatok között.</p>
+            <p class="pickup-status" role="status">A kosárban 20 kg-nál nehezebb kiszerelés van. Ehhez MPL automata, MPL CsomagPont és GLS automata nem választható; ezek a pontok nem jelennek meg a találatok között.</p>
           }
           <div class="pickup-search-row">
             <label class="pickup-search"><span>Keresés</span><input type="search" [value]="query()" (input)="setQuery($any($event.target).value)" (keydown.enter)="$event.preventDefault(); search()" placeholder="Irányítószám, város vagy cím" /></label>
@@ -457,7 +457,8 @@ export class GlsPreviewComponent implements AfterViewInit, AfterViewChecked, OnD
   }
 
   private isPointAvailable(point: PickupPoint): boolean {
-    return !(point.provider === 'mpl' && (point.type === 'CS' || point.type === 'PP') &&
+    return !(((point.provider === 'mpl' && (point.type === 'CS' || point.type === 'PP')) ||
+      (point.provider === 'gls' && point.type === 'parcel-locker')) &&
       this.largestPackageWeightKg() > MPL_PICKUP_MAX_KG);
   }
 

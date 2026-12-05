@@ -145,10 +145,13 @@
 }
 
 .gift-catalog-card { display:flex; flex-direction:column; border:1px solid #ded7cc; border-radius:18px; overflow:hidden; background:#faf8f4; color:#574323; }
-.gift-image { display:grid; place-items:center; height:clamp(9rem,16vw,14rem); background:#f3efe6; color:#574323; text-align:center; text-decoration:none; font-size:1.3rem; }
-.gift-image img { width:100%; height:100%; object-fit:contain; }
+.gift-image { position:relative; display:block; flex:none; height:clamp(9rem,16vw,14rem); overflow:hidden; border-radius:18px 18px 0 0; background:#fffdf8; color:#574323; text-align:center; text-decoration:none; font-size:1.3rem; }
+.gift-image img { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:auto; height:auto; max-width:calc(100% - 1.5rem); max-height:calc(100% - 1.5rem); object-fit:contain; border-radius:14px; }
 .gift-content { display:flex; flex-direction:column; gap:.75rem; padding:1.25rem; flex:1; }
 .gift-content h3,.gift-content p { margin:0; }
 .gift-content strong { font-size:1.2rem; }
 .gift-buy { margin-top:auto; padding:.8rem; border-radius:9px; background:#c8a24a; color:#fff; text-align:center; text-decoration:none; font-weight:700; }
 .gift-buy:focus-visible,.gift-image:focus-visible { outline:3px solid #574323; outline-offset:3px; }
+
+@media (max-width:768px) { .gift-image { height:clamp(8rem,20vw,10rem); } }
+@media (max-width:420px) { .gift-image { height:clamp(8rem,32vw,9rem); } }
